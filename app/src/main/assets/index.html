@@ -230,6 +230,28 @@ input[type=range]{accent-color:var(--ink)}
 .cmpw{overflow-x:auto}.cmp{width:100%;font-size:13.5px}.cmp td,.cmp th{padding:8px 6px;white-space:nowrap}
 .bk textarea{min-height:80px;font-size:12px}
 .h small{font-weight:400;margin-left:6px}
+
+.fbtn{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:8px;cursor:pointer;padding:10px 14px;border-radius:var(--r);background:var(--card)}.fbtn small{font-size:12px;color:var(--mute)}.fbtn b{font-size:17px}.fbtn span{margin-left:auto;font-size:12px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.onb{position:fixed;inset:0;z-index:9000;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;padding:20px;animation:fade .3s}
+.onb[hidden]{display:none}.ob{width:min(560px,100%);display:grid;gap:12px;background:var(--bg);border:1.5px solid var(--ink);border-radius:20px;padding:22px}.ob h2{margin:0;font-size:22px}
+.obg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.obg button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:2px;padding:16px;border-radius:var(--r);background:var(--card);transition:transform .2s}
+.obg button:hover{transform:translateY(-2px)}.obg button.on{background:var(--ink);color:var(--bg)}.obg b{font-size:19px}.obg small{font-size:12.5px;opacity:.7}
+.mock .mp{grid-column:1/-1}.mock .mp .mock{margin-top:6px}.mock input{height:40px;font-size:15px;width:100%;box-sizing:border-box}
+.mh{width:100%;height:auto;background:var(--bg);border-radius:var(--r)}
+.ck{list-style:none;margin:2px 0;padding:0;display:grid;gap:2px;font-size:13px}.ck li{padding-left:20px;position:relative;color:var(--mute)}.ck li::before{content:"·";position:absolute;left:6px}.ck li.ok{color:var(--ink)}.ck li.ok::before{content:"✓";left:2px}.ck li.no{color:var(--ink);font-weight:700}.ck li.no::before{content:"✗";left:2px}
+#plan{display:grid;gap:10px}#plan>*{margin:0}.ir{display:flex;justify-content:space-between;gap:10px;font-size:14px}.ir span:first-child{color:var(--mute)}
+.memo{font:inherit;letter-spacing:0;min-height:36px;resize:none;font-size:13px;padding:8px 10px;overflow:hidden}
+.cal ul{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}.cal li{display:grid;grid-template-columns:1fr auto 64px;gap:8px;align-items:center;font-size:14px}.cal li small{display:block;font-size:11.5px;color:var(--mute)}.cal li b{text-align:right;font-variant-numeric:tabular-nums}
+.sim{display:grid;gap:6px}.sim input{width:100%}
+#shov{position:fixed;inset:0;z-index:9500;background:#000a;display:grid;place-items:center;padding:16px}#shov[hidden]{display:none}.shin{background:var(--bg);border-radius:18px;padding:14px;display:grid;gap:8px;max-width:520px;max-height:90vh;overflow:auto}.shin img{width:100%;border-radius:10px}
+a.btn{text-decoration:none;display:inline-grid;place-items:center}
+/* 휴대폰: 메뉴를 아래 탭 바로 */
+@media (max-width:640px){
+ .top #views{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));max-width:none!important;z-index:800;box-shadow:0 6px 24px #0003;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:color-mix(in srgb,var(--card) 88%,transparent)}
+ .top #views button{min-height:46px;font-size:14px;padding:0 4px}
+ .wrap{padding-bottom:96px}
+ #toast{bottom:84px}
+}
 /* 태블릿 가로: 3D 가운데, 옵션은 양옆 */
 .mlab{display:none}
 @media (min-width:900px) and (orientation:landscape){
@@ -270,6 +292,7 @@ input[type=range]{accent-color:var(--ink)}
   <!-- 지도 -->
   <section class="view" id="v-map">
    <div class="mside ml">
+    <button type="button" class="fbtn" id="fbtn" data-fieldpick></button>
     <span class="mlab">전형</span>
     <div class="seg" id="mode" aria-label="전형"></div>
     <span class="mlab">내 성적</span>
@@ -312,7 +335,10 @@ input[type=range]{accent-color:var(--ink)}
     <div class="card" style="display:grid;gap:8px"><b>수능 최저 확인용 모의고사 등급</b>
       <div class="seg" id="trkseg" aria-label="계열"></div>
       <div class="mock" id="mock"></div>
-      <p class="note">2028학년도 시행계획의 수시 수능최저로 계산해요. 계열(인문·자연)에 따라 기준이 달라요. 탐구는 통합사회·통합과학 중 좋은 등급 1개로 계산하고, 성균관대·중앙대·한양대(학종)처럼 사회·과학을 따로 세는 곳은 따로 계산해요.</p></div>
+      <div id="mjung" style="display:grid;gap:6px"></div>
+      <div class="row" id="mrec"></div>
+      <p class="note">2028학년도 시행계획의 수시 수능최저로 계산해요. 상경·인문은 인문 기준, 공학·자연은 자연 기준으로 계산해요(의예는 학교별 별도 기준이라 메모로 보여 줘요). 탐구는 통합사회·통합과학 중 좋은 등급 1개로 계산하고, 성균관대·중앙대·한양대(학종)처럼 사회·과학을 따로 세는 곳은 따로 계산해요.</p></div>
+    <details class="card" open><summary><b>모의고사 기록</b></summary><div id="mhist" style="display:grid;gap:8px;margin-top:8px"></div></details>
     <div class="seg" id="semseg" aria-label="학기"></div>
     <div class="sum" id="sum"></div>
     <div id="grows"></div>
@@ -341,6 +367,7 @@ input[type=range]{accent-color:var(--ink)}
 </div>
 
 <div class="scrim" id="scrim"></div>
+<div class="onb" id="onb" hidden role="dialog" aria-label="계열 선택"></div>
 <div class="sheet" id="sheet" aria-live="polite"><div class="sin" id="sin"></div></div>
 <div class="sheet" id="fsheet" role="dialog" aria-label="관심 학과"><div class="sin">
   <div class="grip"></div>
@@ -378,9 +405,22 @@ function est(c9,mode){
   if(mode==="정시"){const p50=100-pctOf(c9)*.9;return[r1(p50),r1(p50-(.4+.25*(100-p50)/5))]}
   let a=c9;if(mode==="학종")a=Math.min(9,a+.3+.15*a);
   const b=Math.min(9,a+.1+.06*a);return[r2(to5(a)),r2(to5(b)),r2(a),r2(b)]}
+// ── 계열: 학교마다 그 계열 학과들의 평균을 대표 등급으로 써요 (실제 입결이 있으면 그걸 우선)
+const FIELDS=[["상경","경영·경제"],["공학","기계·화공·전자·컴퓨터"],["자연","수학·물리·화학·생명"],["인문","어문·심리·사회"],["의예","의예과"]];
+const FD={상경:["biz","eco"],공학:["me","ce","ee","cs","mse","arch","kun"],자연:["math","phy","chem","bio","kun"],인문:["kor","eng","psy","sw"],의예:["med"]};
+const FT={상경:"인문",인문:"인문",공학:"자연",자연:"자연",의예:"자연"};
+// 실제 입결(대학 공개 2026 수시 입시결과, 최종등록자 9등급 [50%,70%]). 계열값은 해당 학과들의 중앙값
+let REAL={"건국대": {"_src": "건국대 2026학년도 수시 입시결과(최종등록자 70%컷, 9등급)", "상경": {"교과": [1.84, 1.98], "학종": [2.33, 2.52]}, "공학": {"교과": [1.55, 1.57], "학종": [2.06, 2.14]}, "자연": {"교과": [1.79, 1.96], "학종": [2.04, 2.07]}, "인문": {"교과": [1.96, 1.96], "학종": [2.54, 2.72]}}, "중앙대": {"_src": "중앙대 2026학년도 수시 입시결과(최종등록자 70%컷, 9등급)", "상경": {"학종": [1.85, 1.92], "교과": [1.74, 1.75]}, "공학": {"학종": [1.69, 1.76], "교과": [1.49, 1.52]}, "자연": {"학종": [1.95, 2.15]}, "인문": {"학종": [1.93, 2.1]}, "의예": {"학종": [1.12, 1.28]}}, "홍익대": {"_src": "홍익대 2026학년도 수시 입시결과(최종등록자 70%컷, 9등급)", "상경": {"교과": [1.94, 1.94], "학종": [2.33, 2.33]}, "공학": {"교과": [1.81, 1.81], "학종": [2.37, 2.37]}, "인문": {"교과": [1.95, 1.95], "학종": [2.46, 2.46]}, "자연": {"교과": [1.83, 1.83], "학종": [2.16, 2.16]}}};
+const REALD=[["건국대", "경영학과", "교과", [1.85, 2.0]], ["건국대", "경제학과", "교과", [1.83, 1.96]], ["건국대", "기계·로봇·자동차공학부", "교과", [1.77, 1.74]], ["건국대", "화공·생명·에너지공학부", "교과", [1.42, 1.42]], ["건국대", "전기전자공학부", "교과", [1.36, 1.42]], ["건국대", "컴퓨터공학부", "교과", [1.68, 1.72]], ["건국대", "수학과", "교과", [1.92, 2.07]], ["건국대", "생명과학대학자유전공학부", "교과", [1.67, 1.86]], ["건국대", "영어영문학과", "교과", [1.96, 1.96]], ["건국대", "경영학과", "학종", [2.33, 2.56]], ["건국대", "경제학과", "학종", [2.33, 2.48]], ["건국대", "기계·로봇·자동차공학부", "학종", [1.83, 1.83]], ["건국대", "화공·생명·에너지공학부", "학종", [2.04, 2.12]], ["건국대", "전기전자공학부", "학종", [2.09, 2.16]], ["건국대", "컴퓨터공학부", "학종", [2.28, 2.37]], ["건국대", "수학과", "학종", [2.19, 2.27]], ["건국대", "화학과", "학종", [2.0, 2.07]], ["건국대", "생명과학특성학과", "학종", [2.04, 2.07]], ["건국대", "국어국문학과", "학종", [2.44, 2.48]], ["건국대", "영어영문학과", "학종", [2.64, 2.96]], ["중앙대", "경영학부(경영학)", "학종", [1.84, 1.93]], ["중앙대", "경영학부(경영학)", "교과", [1.74, 1.75]], ["중앙대", "경제학부", "학종", [1.85, 1.91]], ["중앙대", "기계공학부", "학종", [1.78, 1.88]], ["중앙대", "기계공학부", "교과", [1.54, 1.56]], ["중앙대", "화학공학과", "학종", [1.44, 1.44]], ["중앙대", "화학공학과", "교과", [1.41, 1.44]], ["중앙대", "전자전기공학부", "학종", [1.69, 1.76]], ["중앙대", "전자전기공학부", "교과", [1.49, 1.52]], ["중앙대", "수학과", "학종", [3.11, 5.32]], ["중앙대", "화학과", "학종", [1.95, 2.15]], ["중앙대", "생명과학과", "학종", [3.57, 5.05]], ["중앙대", "국어국문학과", "학종", [1.79, 1.9]], ["중앙대", "영어영문학과", "학종", [2.07, 2.31]], ["중앙대", "의학부", "학종", [1.12, 1.28]], ["홍익대", "경영학부", "교과", [2.0, 2.0]], ["홍익대", "경제학부", "교과", [1.88, 1.88]], ["홍익대", "기계·시스템디자인공학과", "교과", [1.85, 1.85]], ["홍익대", "전자·전기공학부", "교과", [1.76, 1.76]], ["홍익대", "국어국문학과", "교과", [2.09, 2.09]], ["홍익대", "영어영문학과", "교과", [1.95, 1.95]], ["홍익대", "서울캠퍼스자율전공(인문·예능)", "교과", [1.92, 1.92]], ["홍익대", "서울캠퍼스자율전공(자연·예능)", "교과", [1.83, 1.83]], ["홍익대", "경영학부", "학종", [2.41, 2.41]], ["홍익대", "경제학부", "학종", [2.25, 2.25]], ["홍익대", "기계·시스템디자인공학과", "학종", [2.34, 2.34]], ["홍익대", "전자·전기공학부", "학종", [2.39, 2.39]], ["홍익대", "국어국문학과", "학종", [2.17, 2.17]], ["홍익대", "영어영문학과", "학종", [3.97, 3.97]], ["홍익대", "서울캠퍼스자율전공(인문·예능)", "학종", [2.46, 2.46]], ["홍익대", "서울캠퍼스자율전공(자연·예능)", "학종", [2.16, 2.16]]];
+function fieldRep(u,mode,f=S.field||"공학"){const rl=REAL[u.n]&&REAL[u.n][f]&&REAL[u.n][f][mode];
+  if(rl){const c=mode==="정시"?[rl[0],rl[1]]:[r2(to5(rl[0])),r2(to5(rl[1])),rl[0],rl[1]];return{c,real:1,src:REAL[u.n]._src}}
+  const names=new Set(FD[f].map(id=>D[id][0]));const L=depts(u,mode).filter(d=>names.has(d.nm));if(!L.length)return null;
+  const avg=i=>r2(L.reduce((a,d)=>a+d.c[i],0)/L.length);const c=L[0].c.map((_,i)=>mode==="정시"?r1(L.reduce((a,d)=>a+d.c[i],0)/L.length):avg(i));
+  return{c,real:L.every(d=>d.real)?1:0}}
 function depts(u,mode){if(u.k==="k"&&mode!=="학종")return[];const L=(u.med?["med"]:[]).concat(BY[u.k]);
   const out=L.map(id=>{const [nm,o]=D[id];const c9=id==="med"?1+(u.t-1)*.08:clamp(u.t+o,1,8);
     const k=u.n+"|"+nm+"|"+mode;return OV[k]?{nm,c:OV[k],real:1}:{nm,c:est(c9,mode)}});
+  for(const [un,dn,m,c] of REALD)if(un===u.n&&m===mode&&!out.some(d=>d.nm===dn))out.push({nm:dn,c:[r2(to5(c[0])),r2(to5(c[1])),c[0],c[1]],real:1,pub:1});
   for(const k in OV){const [un,dn,m]=k.split("|");if(un===u.n&&m===mode&&!out.some(d=>d.nm===dn))out.push({nm:dn,c:OV[k],real:1})}
   return out}
 const allNames=()=>{const s=new Set(Object.values(D).map(d=>d[0]));for(const k in OV)s.add(k.split("|")[1]);return[...s]};
@@ -561,13 +601,17 @@ function meetMin(r){if(r===false)return{ok:true,txt:"최저 없음"};if(r==null)
   pick=pick.concat(pool.sort((a,b)=>a[1]-b[1]).slice(0,Math.max(0,r.n-pick.length)));
   let ok,why;
   if(r.each){ok=pick.every(p=>p[1]<=r.each);why=[`${r.n}개 각 ${r.each}등급: ${pick.map(p=>p[0]+p[1]).join("·")}`]}
-  else{const sum=pick.reduce((a,p)=>a+p[1],0);ok=sum<=r.sum;why=[r.n===1?`최고 ${sum}/${r.sum}`:`${r.n}합 ${sum}/${r.sum}`]}
+  let short=0;
+  if(r.each)short=pick.reduce((a,p)=>a+Math.max(0,p[1]-r.each),0);
+  else{const sum=pick.reduce((a,p)=>a+p[1],0);ok=sum<=r.sum;short=Math.max(0,sum-r.sum);why=[r.n===1?`최고 ${sum}/${r.sum}`:`${r.n}합 ${sum}/${r.sum}`]}
   if(r.eng){ok=ok&&g.영<=r.eng;why.push(`영어 ${g.영}/${r.eng}`)}if(r.hist){ok=ok&&g.한<=r.hist;why.push(`한국사 ${g.한}/${r.hist}`)}
-  return{ok,txt:why.join(" · ")}}
+  if(r.eng&&g.영>r.eng)short+=g.영-r.eng;if(r.hist&&g.한>r.hist)short+=g.한-r.hist;
+  return{ok,txt:why.join(" · ")+(ok?"":` · ${short}등급 부족`),short}}
 const minBadge=m=>!m?"":m.ok===null?`<span class="tag j3" style="margin:0">미확인</span>`:m.ok?`<span class="tag j0" style="margin:0">충족</span>`:`<span class="tag j2" style="margin:0">미충족</span>`;
 const TRK=()=>S.track==="인문"?2:3;
+const ruleOf=x=>S.field==="의예"?null:x[TRK()];
 // 지금 고른 전형·계열의 2028 최저: [유형, 전형명, , , 메모, 기준]  (학교 정보가 없으면 null)
-function minRowsFor(u){const m=MIN28[u.n];if(!m||isJ())return null;return m.rows.filter(x=>x[0]===S.mode).map(x=>[x[0],x[1],"","",x[4]||"",x[TRK()]])}
+function minRowsFor(u){const m=MIN28[u.n];if(!m||isJ())return null;return m.rows.filter(x=>x[0]===S.mode).map(x=>[x[0],x[1],"","",x[4]||"",ruleOf(x)])}
 
 // 지도 이름표용 짧은 최저 표시
 function minShort(r){if(r===false)return"없음";if(r==null)return"확인 필요";
@@ -579,10 +623,10 @@ function minTag(u){const R=minRowsFor(u);if(!R||!R.length)return"";
   const mark=unk?"":anyOk?` <b class="mk-ok">충족</b>`:` <b class="mk-no">미충족</b>`;
   return`<em>최저 ${parts.join(" / ")}${mark}</em>`}
 function min28HTML(u){const m=MIN28[u.n];
-  if(!m)return`<div class="req"><h3>2028 수능최저 · ${S.track}</h3><p class="note">이 학교는 2028 시행계획 원문을 찾지 못해 확인하지 못했어요. 대학 입학처 공지를 확인해 주세요.</p></div>`;
+  if(!m)return`<div class="req"><h3>2028 수능최저 · ${S.field||S.track}</h3><p class="note">이 학교는 2028 시행계획 원문을 찾지 못해 확인하지 못했어요. 대학 입학처 공지를 확인해 주세요.</p></div>`;
   const rows=m.rows.slice().sort((a,b)=>(b[0]===S.mode)-(a[0]===S.mode));
-  return`<div class="req"><h3>2028 수능최저 · ${S.track}</h3>
-  ${rows.map(x=>{const r=x[TRK()],mm=meetMin(r);return`<div class="rq${x[0]===S.mode?" on":""}"><div class="rh"><span class="tag ${x[0]===S.mode?"j0":"j2"}" style="margin:0">${x[0]}</span><b>${esc(x[1])}</b>${r===false?"":minBadge(mm)}</div><p class="mn">${esc(minText(r))}</p>${x[4]?`<p class="note" style="margin:0">${esc(x[4])}</p>`:""}${r&&mockReady()?`<p class="mn">내 모의고사: ${esc(mm.txt)}</p>`:""}</div>`}).join("")}
+  return`<div class="req"><h3>2028 수능최저 · ${S.field||S.track}</h3>
+  ${rows.map(x=>{const r=ruleOf(x),mm=meetMin(r);return`<div class="rq${x[0]===S.mode?" on":""}"><div class="rh"><span class="tag ${x[0]===S.mode?"j0":"j2"}" style="margin:0">${x[0]}</span><b>${esc(x[1])}</b>${r===false?"":minBadge(mm)}</div><p class="mn">${esc(minText(r))}</p>${x[4]?`<p class="note" style="margin:0">${esc(x[4])}</p>`:""}${r&&mockReady()?`<p class="mn">내 모의고사: ${esc(mm.txt)}</p>`:""}</div>`}).join("")}
   <p class="note">출처: <a href="${m.url}" target="_blank" rel="noopener">${esc(m.src)}</a> · 의약 계열·예체능은 기준이 따로 있어요. 최종은 2028 모집요강으로 확인하세요.</p></div>`}
 function reqHTML(u){const r=REQ[u.n];
   if(!r)return min28HTML(u)+`<div class="req"><h3>모집요강</h3><p class="note">2027 모집요강은 아직 넣지 않았어요. 이 학교 모집요강 파일을 보내 주시면 추가할게요.</p></div>`;
@@ -619,7 +663,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>"
 let S={view:"map",mode:"교과",g:2.5,p:85,dep:"",reg:"전체",tab:1,useAvg:true};
 let G=[];
 try{Object.assign(S,JSON.parse(localStorage.getItem("ipgyeol7")||"{}"));G=JSON.parse(localStorage.getItem("ipgyeol7g")||"[]")}catch(e){}
-if(!(S.reg in REG))S.reg="전체";S.mock=S.mock||{};if(S.track!=="인문")S.track="자연";window.ipgyeolMin={S,U,MIN28,minRowsFor:u=>minRowsFor(u),minShort,meetMin,minText};if(!MODES.includes(S.mode))S.mode="교과";
+if(!(S.reg in REG))S.reg="전체";S.mock=S.mock||{};if(!FT[S.field])S.field=null;S.track=FT[S.field||"공학"];window.ipgyeolMin={S,U,MIN28,minRowsFor:u=>minRowsFor(u),minShort,meetMin,minText};if(!MODES.includes(S.mode))S.mode="교과";
 const save=()=>{try{localStorage.setItem("ipgyeol7",JSON.stringify(S));localStorage.setItem("ipgyeol7g",JSON.stringify(G))}catch(e){}};
 const isJ=()=>S.mode==="정시";
 const fmt=v=>isJ()?v.toFixed(1):v.toFixed(2);
@@ -645,7 +689,7 @@ const inReg=u=>S.reg==="전체"||u.grp===S.reg;
 const place=u=>u.grp==="서울"?"서울":u.grp+" · "+u.city;
 function rows(mode=S.mode,val=myVal()){const out=[];for(const u of U){const ds=depts(u,mode);let d;
   if(S.dep){d=ds.find(x=>x.nm===S.dep);if(!d)continue}
-  else{if(u.k==="k"&&mode!=="학종")continue;d={nm:"학교 대표",c:est(u.t,mode)}}
+  else{const fr=fieldRep(u,mode);if(!fr)continue;d={nm:(S.field||"공학")+" 대표",c:fr.c,real:fr.real}}
   if(S.minOnly&&mode===S.mode&&!isJ()&&mockReady()){const M=minRowsFor(u);if(M&&M.length&&!M.some(r=>{const m=meetMin(r[5]);return m&&m.ok}))continue}
   out.push({u,d,j:judge(d.c[1],mode,val)})}return out}
 function target(){const [a,b,c,d]=REG[S.reg];const w=X(b)-X(a),h=Y(c)-Y(d);
@@ -717,12 +761,12 @@ $("minonly").onclick=()=>{if(!S.minOnly&&!mockReady()){toast("성적 탭에서 �
 $("sort").value=S.sort||"cut";$("sort").onchange=e=>{S.sort=e.target.value;save();render()};
 function toast(t){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el)}el.textContent=t;el.classList.remove("on");el.offsetHeight;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2200)}
 // ── 지원 카드(관심 학교)
-const pinKey=(n,m=S.mode,d=S.dep||"")=>n+"|"+m+"|"+d;
+const pinKey=(n,m=S.mode,d=S.dep||"",f=S.field||"공학")=>n+"|"+m+"|"+(d||f);
 const pinned=n=>S.pins.some(p=>p.n===n&&p.mode===S.mode);
-function pinToggle(n){const k=pinKey(n),i=S.pins.findIndex(p=>pinKey(p.n,p.mode,p.dep)===k);
-  if(i>=0){S.pins.splice(i,1);toast(`${n} · ${S.mode}을(를) 지원 카드에서 뺐어요`)}else{S.pins.push({n,mode:S.mode,dep:S.dep||""});toast(`${n} · ${S.mode}${S.dep?" · "+S.dep:""}을(를) 지원 카드에 담았어요`)}
+function pinToggle(n){const k=pinKey(n),i=S.pins.findIndex(p=>pinKey(p.n,p.mode,p.dep,p.f)===k);
+  if(i>=0){S.pins.splice(i,1);toast(`${n} · ${S.mode}을(를) 지원 카드에서 뺐어요`)}else{S.pins.push({n,mode:S.mode,dep:S.dep||"",f:S.field||"공학",memo:""});toast(`${n} · ${S.mode}${S.dep?" · "+S.dep:""}을(를) 지원 카드에 담았어요`)}
   save();render();if(cur!=null)open(cur,false);if(MSEL!=null)minfo(MSEL,true)}
-const isPinned=n=>S.pins.some(p=>pinKey(p.n,p.mode,p.dep)===pinKey(n));
+const isPinned=n=>S.pins.some(p=>pinKey(p.n,p.mode,p.dep,p.f)===pinKey(n));
 const pinBtn=n=>`<button class="pin${isPinned(n)?" on":""}" type="button" data-pin="${esc(n)}" aria-label="지원 카드에 담기">${isPinned(n)?"★ 담음":"☆ 담기"}</button>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-pin]");if(b){e.stopPropagation();pinToggle(b.dataset.pin)}},true);
 
@@ -734,7 +778,7 @@ function open(i,f=true){cur=i;const u=U[i],ds=depts(u,S.mode).sort((a,b)=>(S.fav
   <div class="seg" id="stab"></div>
   <div id="pane-ip" class="pane"${STAB==="ip"?"":" hidden"}><div class="seg" id="smode"></div>
   ${ds.length?"":`<p class="note">과학기술원은 학생부종합(학종)으로만 뽑아요. 위에서 학종을 고르세요.</p>`}<table><thead><tr><th>학과</th><th class="n">50%컷</th><th class="n">70%컷</th><th class="n">판정</th></tr></thead><tbody>${ds.map(d=>{const j=judge(d.c[1],S.mode,val);
-  return`<tr class="${d.nm===S.dep?"hit":""}"><td>${S.favs.includes(d.nm)?"★ ":""}${esc(d.nm)}<span class="src${d.real?" real":""}">${d.real?"입력한 실제값":"추정"}</span></td><td class="n">${fmt(d.c[0])}${d.c.length>2?`<span class="src">9등급 ${d.c[2].toFixed(2)}</span>`:""}</td><td class="n">${fmt(d.c[1])}${d.c.length>2?`<span class="src">9등급 ${d.c[3].toFixed(2)}</span>`:""}</td><td class="n"><span class="tag j${j}">${ST[j]}</span></td></tr>`}).join("")}</tbody></table>
+  return`<tr class="${d.nm===S.dep?"hit":""}"><td>${S.favs.includes(d.nm)?"★ ":""}${esc(d.nm)}<span class="src${d.real?" real":""}">${d.pub?"2026 실제 입결":d.real?"입력한 실제값":"추정"}</span></td><td class="n">${fmt(d.c[0])}${d.c.length>2?`<span class="src">9등급 ${d.c[2].toFixed(2)}</span>`:""}</td><td class="n">${fmt(d.c[1])}${d.c.length>2?`<span class="src">9등급 ${d.c[3].toFixed(2)}</span>`:""}</td><td class="n"><span class="tag j${j}">${ST[j]}</span></td></tr>`}).join("")}</tbody></table>
   <p class="note">${isJ()?"정시는 수능 백분위 기준이에요.":"큰 숫자는 5등급제 환산값, 작은 숫자는 9등급제 원값이에요."} 판정은 70%컷 기준이에요.</p>
   <a class="out" href="https://www.adiga.kr" target="_blank" rel="noopener">대학어디가에서 실제 입결 확인 →</a></div>
   <div id="pane-rq" class="pane"${STAB==="rq"?"":" hidden"}>${reqHTML(u)}</div>`;
@@ -790,12 +834,37 @@ $("flist").onclick=e=>{const r=e.target.closest("[data-rm]"),g=e.target.closest(
   if(r){const n=S.favs.splice(+r.dataset.rm,1)[0];if(S.dep===n)S.dep="";save();favList();favRes();favChips();render()}
   if(g){S.dep=g.dataset.go;q.value=S.dep;save();sugg();favChips();closeFav();render()}};
 
-function trkUI(){const t=$("trkseg");if(!t.children.length)seg(t,[["인문","인문"],["자연","자연"]],S.track);else press(t,S.track)}
-function setTrack(v){S.track=v;save();if($("trkseg").children.length)press($("trkseg"),v);if(typeof mpaint==="function")mpaint();if(typeof MSEL!=="undefined"&&MSEL!=null)minfo(MSEL,true);if(cur!=null)open(cur,false)}
-$("trkseg").onclick=e=>{const b=e.target.closest("button");if(b)setTrack(b.dataset.v)};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-trk]");if(b){e.stopPropagation();setTrack(b.dataset.trk)}},true);
-function mockUI(){trkUI();$("mock").innerHTML=[["국","국어"],["수","수학"],["영","영어"],["탐1","통합사회"],["탐2","통합과학"],["한","한국사"]].map(([k,l])=>`<label>${l}<select data-k="${k}"><option value="">–</option>${[1,2,3,4,5,6,7,8,9].map(n=>`<option${+S.mock[k]===n?" selected":""}>${n}</option>`).join("")}</select></label>`).join("")}
-$("mock").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;S.mock[k]=e.target.value;save();if(typeof mpaint==="function")mpaint();if(MSEL!=null)minfo(MSEL,true)});
+function trkUI(){const t=$("trkseg");if(!t.children.length)seg(t,FIELDS.map(([f])=>[f,f]),S.field);else press(t,S.field)}
+function setField(v){if(!FT[v])return;S.field=v;S.track=FT[v];save();if($("trkseg").children.length)press($("trkseg"),v);fieldBtn();render();if(S.view==="plan")planUI();if(S.view==="grade")mockUI();if(typeof MSEL!=="undefined"&&MSEL!=null)minfo(MSEL,true);if(cur!=null)open(cur,false)}
+$("trkseg").onclick=e=>{const b=e.target.closest("button");if(b)setField(b.dataset.v)};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-fieldpick]");if(b){e.stopPropagation();onb(true)}},true);
+function fieldBtn(){const b=$("fbtn");if(b)b.innerHTML=`<small>계열</small><b>${S.field||"선택"}</b><span>바꾸기</span>`}
+function onb(force){const el=$("onb");if(!force&&S.field)return;el.innerHTML=`<div class="ob"><h2>어떤 계열을 준비하나요?</h2><p class="note">고른 계열 학과들의 입결로 학교마다 등급을 보여 주고, 수능최저도 그 계열 기준으로 계산해요. 언제든 바꿀 수 있어요.</p>
+  <div class="obg">${FIELDS.map(([f,d])=>`<button type="button" data-f="${f}" class="${S.field===f?"on":""}"><b>${f}</b><small>${d}</small></button>`).join("")}</div>${S.field?`<button type="button" class="link" data-x>닫기</button>`:""}</div>`;
+  el.hidden=false;el.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.f){el.hidden=true;setField(b.dataset.f)}else if(b.dataset.x!=null)el.hidden=true}}
+const EN_P=[100,96,90,82,72,60,48,36,24];
+const JW={상경:{국:.35,수:.3,탐:.2,영:.15},인문:{국:.4,수:.25,탐:.2,영:.15},공학:{국:.25,수:.4,탐:.2,영:.15},자연:{국:.25,수:.35,탐:.25,영:.15},의예:{국:.25,수:.35,탐:.25,영:.15}};
+function jungsi(m=S.mock){const w=JW[S.field||"공학"],t=[m.탐1p,m.탐2p].filter(Boolean).map(Number);
+  if(!m.국p||!m.수p||!t.length||!m.영)return null;const tp=t.reduce((a,b)=>a+b,0)/t.length;
+  return r1(w.국*m.국p+w.수*m.수p+w.탐*tp+w.영*EN_P[m.영-1])}
+const MR=["3월 학평","5월 학평","6월 모평","7월 학평","8월 모평","10월 학평","수능","기타"];
+function mockHist(){const H=S.mocks||[];if(!H.length)return`<p class="note">기록한 모의고사가 없어요. 등급을 넣고 '기록하기'를 누르면 회차별로 쌓여요.</p>`;
+  const K=[["국","국어"],["수","수학"],["영","영어"],["탐","탐구"],["한","한국사"]],tv=m=>Math.min(...[m.탐1,m.탐2].filter(Boolean).map(Number))||null;
+  const val=(m,k)=>k==="탐"?tv(m):+m[k]||null,W=320,Hh=120,x=i=>H.length<2?W/2:20+i*(W-40)/(H.length-1),y=g=>10+(g-1)*(Hh-20)/8;
+  const lines=K.slice(0,4).map(([k],ki)=>`<polyline fill="none" stroke="var(--s${ki+1===4?2:ki+1})" stroke-width="2" ${ki===3?'stroke-dasharray="4 3"':""} points="${H.map((m,i)=>val(m,k)?`${x(i)},${y(val(m,k))}`:"").filter(Boolean).join(" ")}"/>`).join("");
+  return`<svg viewBox="0 0 ${W} ${Hh}" class="mh">${[1,3,5,7,9].map(g=>`<text x="2" y="${y(g)+4}" font-size="9" fill="var(--mute)">${g}</text>`).join("")}${lines}${H.map((m,i)=>`<text x="${x(i)}" y="${Hh-1}" font-size="9" text-anchor="middle" fill="var(--mute)">${esc(m.r.replace(" 학평","").replace(" 모평","모"))}</text>`).join("")}</svg>
+  <p class="note" style="margin:0">실선 국어(진)·수학·영어 / 점선 탐구</p>
+  <table class="cmp"><thead><tr><th>회차</th>${K.map(k=>`<th class="n">${k[1]}</th>`).join("")}<th class="n">정시 환산</th><th></th></tr></thead><tbody>${H.map((m,i)=>`<tr><td>${esc(m.r)}</td>${K.map(([k])=>`<td class="n">${val(m,k)||"-"}</td>`).join("")}<td class="n">${jungsi(m)??"-"}</td><td><button type="button" class="link" data-mdel="${i}">삭제</button></td></tr>`).join("")}</tbody></table>`}
+function mockUI(){trkUI();$("mock").innerHTML=[["국","국어"],["수","수학"],["영","영어"],["탐1","통합사회"],["탐2","통합과학"],["한","한국사"]].map(([k,l])=>`<label>${l}<select data-k="${k}"><option value="">–</option>${[1,2,3,4,5,6,7,8,9].map(n=>`<option${+S.mock[k]===n?" selected":""}>${n}</option>`).join("")}</select></label>`).join("")
+  +`<details class="mp"${S.mock.국p?" open":""}><summary>백분위도 넣기 (정시 환산용)</summary><div class="mock">${[["국p","국어"],["수p","수학"],["탐1p","통합사회"],["탐2p","통합과학"]].map(([k,l])=>`<label>${l} 백분위<input type="number" inputmode="numeric" min="0" max="100" data-k="${k}" value="${S.mock[k]||""}"></label>`).join("")}</div></details>`;
+  const j=jungsi();$("mjung").innerHTML=j==null?`<span class="note">국·수·탐 백분위와 영어 등급을 넣으면 ${S.field||"공학"} 계열 비율로 정시 환산 백분위를 계산해요.</span>`:`<div class="ir"><span>정시 환산 백분위 · ${S.field||"공학"}</span><b>${j}</b></div><button type="button" class="btn ghost" id="usej">지도 정시 판정에 쓰기</button><p class="note" style="margin:0">일반적인 반영 비율(${Object.entries(JW[S.field||"공학"]).map(([k,v])=>k+" "+Math.round(v*100)+"%").join(" · ")})로 계산한 참고값이에요. 대학마다 비율과 점수 방식이 달라요.</p>`;
+  $("mrec").innerHTML=`<select id="mround" aria-label="회차">${MR.map(r=>`<option>${r}</option>`).join("")}</select><button type="button" class="btn" id="msave">이번 등급 기록하기</button>`;
+  $("mhist").innerHTML=mockHist()}
+$("v-grade").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+  if(t.id==="usej"){const j=jungsi();if(j!=null){S.p=j;save();toast(`정시 백분위를 ${j}로 맞췄어요`);render()}}
+  if(t.id==="msave"){if(!mockReady()){toast("국·수·영·한국사와 탐구 하나 이상을 넣어 주세요");return}S.mocks=S.mocks||[];S.mocks.push({...S.mock,r:$("mround").value,at:Date.now()});save();$("mhist").innerHTML=mockHist();toast("기록했어요")}
+  if(t.dataset.mdel!=null){S.mocks.splice(+t.dataset.mdel,1);save();$("mhist").innerHTML=mockHist()}});
+$("mock").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;S.mock[k]=e.target.value;save();if(k.endsWith("p")||k==="영"){const j=jungsi();mockUI()}if(typeof mpaint==="function")mpaint();if(MSEL!=null)minfo(MSEL,true)});
 // ── 성적 입력 (학기 고르고 숫자 한 번 누르기)
 const DEF={"1-1":["공통국어1","공통수학1","공통영어1","한국사1","통합사회1","통합과학1"],"1-2":["공통국어2","공통수학2","공통영어2","한국사2","통합사회2","통합과학2"]};
 if(!SEM.includes(S.sem))S.sem="1-1";S.seeded=S.seeded||{};let cat="국어";
@@ -995,10 +1064,10 @@ function minfo(i,keep){const box=$("minfo");if(i==null){box.hidden=true;MSEL=nul
   const fresh=box.hidden||!keep;
   box.innerHTML=`<div class="ih"><b>${esc(u.n)}</b>${x?`<span class="tag j${x.j}" style="margin:0">${ST[x.j]}</span>`:""}${pinBtn(u.n)}<button class="x" id="mix" type="button" aria-label="닫기" style="margin-left:0">×</button></div>
    <div class="ir"><span>${place(u)}</span><span>${REQ[u.n]?"모집요강 있음":"모집요강 없음"}</span></div>
-   <div class="ir"><span>${esc(x?x.d.nm:S.dep||"학교 대표")} · ${S.mode} 70%컷</span><b>${x?fmt(x.d.c[1]):"학과 없음"}</b></div>
+   <div class="ir"><span>${esc(x?x.d.nm:S.dep||"학교 대표")} · ${S.mode} 70%컷${x?(x.d.real?" · 2026 실제":" · 추정"):""}</span><b>${x?fmt(x.d.c[1]):"학과 없음"}</b></div>
    <div class="ir"><span>내 성적</span><b>${fmt(myVal())}</b></div>
    ${x?`<div class="ir"><span>70%컷과 차이</span><span>${gapText(x.d.c[1],S.mode,myVal())}</span></div>`:""}
-   ${(()=>{const R=minRowsFor(u);if(isJ())return"";if(!R)return`<div class="ir"><span>2028 최저 · ${S.track}</span><span>확인 못함</span></div>`;if(!R.length)return`<div class="ir"><span>2028 최저 · ${S.track}</span><span>${S.mode} 전형 없음</span></div>`;return R.map(x=>{const m=meetMin(x[5]);return`<div class="ir"><span>최저 · ${esc(x[1].replace(/\(.*\)/,""))}</span><span style="display:flex;gap:6px;align-items:center;text-align:right">${esc(x[5]===false?"없음":m&&m.ok!==null?m.txt:minShort(x[5]))} ${x[5]===false||x[5]==null?"":minBadge(m)}</span></div>`}).join("")+`<div class="ir"><span>계열</span><span class="trk">${["인문","자연"].map(t=>`<button type="button" data-trk="${t}" class="${S.track===t?"on":""}">${t}</button>`).join("")}</span></div>`})()}
+   ${(()=>{const R=minRowsFor(u);if(isJ())return"";if(!R)return`<div class="ir"><span>2028 최저 · ${S.field||S.track}</span><span>확인 못함</span></div>`;if(!R.length)return`<div class="ir"><span>2028 최저 · ${S.field||S.track}</span><span>${S.mode} 전형 없음</span></div>`;return R.map(x=>{const m=meetMin(x[5]);return`<div class="ir"><span>최저 · ${esc(x[1].replace(/\(.*\)/,""))}</span><span style="display:flex;gap:6px;align-items:center;text-align:right">${esc(x[5]===false?"없음":m&&m.ok!==null?m.txt:minShort(x[5]))} ${x[5]===false||x[5]==null?"":minBadge(m)}</span></div>`}).join("")+`<div class="ir"><span>계열</span><span class="trk"><button type="button" class="on" data-fieldpick>${S.field||"선택"} · 바꾸기</button></span></div>`})()}
    <button class="btn" id="mmore" type="button">입결·모집요강 자세히</button>`;
   if(fresh){box.hidden=false;box.style.animation="none";box.offsetHeight;box.style.animation=""}
   $("mix").onclick=()=>minfo(null);$("mmore").onclick=()=>open(i)}
@@ -1028,12 +1097,18 @@ const fmtM=(v,m)=>m==="정시"?v.toFixed(1):v.toFixed(2);
 function gapText(c70,m,val){if(m==="정시"){const d=c70-val;return d<=0?`백분위 ${(-d).toFixed(1)} 여유`:`백분위 ${d.toFixed(1)} 부족`}
   const d=val-c70;return d<=0?`${(-d).toFixed(2)}등급 여유`:`${d.toFixed(2)}등급 올려야 해요`}
 const DAYS=[["2028 수능","2027-11-18"],["수능 성적 발표","2027-12-10"]];
+// 2028학년도 대입 주요 일정 (대교협 2028 시행계획 주요사항·교육부 발표)
+const CAL=[["수시 원서 접수","2027-09-20","2027-09-23","대학별로 이 기간 중 3일 이상"],["수시 전형 기간","2027-09-24","2027-12-20","논술·면접 등 대학별고사"],["수능","2027-11-18","",""],["수능 성적 통지","2027-12-10","",""],["수시 최초 합격 발표","2027-12-21","","이날까지"],["정시 원서 접수","2028-01-03","2028-01-06","3일 이상"],["정시 합격 발표","2028-02-10","","이날까지"]];
+const KHUF={공학:["기계","화공","전기·전자","컴퓨터","재료·에너지","건설·건축공학","건축","산업"],자연:["화학","물리","수학","생명과학","지구·지리","우주"],의예:["의학"]};
+function recFor(f){const L=KHUF[f];if(!L)return null;const nm=L.includes(S.major)?S.major:L[0];return KHU.find(k=>k[0]===nm)}
 function dday(t){const a=new Date();a.setHours(0,0,0,0);const b=new Date(t+"T00:00:00");const n=Math.round((b-a)/864e5);return n>0?`D-${n}`:n===0?"D-DAY":`D+${-n}`}
 function pinInfo(p){const u=U.find(x=>x.n===p.n);if(!u)return null;const ds=depts(u,p.mode);
-  const d=p.dep?ds.find(x=>x.nm===p.dep):(u.k==="k"&&p.mode!=="학종"?null:{nm:"학교 대표",c:est(u.t,p.mode)});
-  const val=valFor(p.mode),j=d?judge(d.c[1],p.mode,val):null;
-  let mins=[];const M=MIN28[u.n];if(p.mode!=="정시"){if(!M)mins=null;else mins=M.rows.filter(r=>r[0]===p.mode).map(r=>({nm:r[1],r:r[TRK()],m:meetMin(r[TRK()])}))}
-  return{u,d,val,j,mins}}
+  const f=p.f||S.field||"공학",fr=p.dep?null:fieldRep(u,p.mode,f);
+  const d=p.dep?ds.find(x=>x.nm===p.dep):(fr?{nm:f+" 대표",c:fr.c,real:fr.real}:null);
+  const val=valFor(p.mode)+(p.mode==="정시"?0:-(S.sim||0)),j=d?judge(d.c[1],p.mode,val):null;
+  let mins=[];const M=MIN28[u.n];if(p.mode!=="정시"){if(!M)mins=null;else mins=M.rows.filter(r=>r[0]===p.mode).map(r=>({nm:r[1],r:ruleOf(r),m:meetMin(ruleOf(r))}))}
+  const iv=MIN28[u.n]?MIN28[u.n].rows.filter(r=>r[0]===p.mode&&/면접/.test(r[1])).map(r=>r[1]):[];
+  return{u,d,val,j,mins,f,iv}}
 // 한 전형 안에 여러 세부전형이 있으면, 하나라도 충족(또는 최저 없음)이면 '충족'으로 봐요
 function minState(mins){if(mins===null)return"nf";if(!mins||!mins.length)return"";if(mins.every(x=>x.r===false))return"none";
   if(mins.some(x=>x.r===false))return"some";if(mins.some(x=>x.m&&x.m.ok===true))return"ok";if(mins.some(x=>x.m&&x.m.ok===false))return"no";return"unk"}
@@ -1055,10 +1130,18 @@ function planUI(){const box=$("plan"),sus=S.pins.map((p,k)=>({p,k,i:pinInfo(p)})
       <span class="pa"><button type="button" data-mv="${k},-1" aria-label="위로">↑</button><button type="button" data-mv="${k},1" aria-label="아래로">↓</button><button type="button" data-rm="${k}" aria-label="빼기">×</button></span></div>
       <p class="mn">${p.mode} · ${esc(d?d.nm:p.dep||"학교 대표")}${d?` · 70%컷 ${fmtM(d.c[1],p.mode)} · 내 성적 ${fmtM(val,p.mode)} · ${gapText(d.c[1],p.mode,val)}`:" · 이 전형 자료 없음"}</p>
       ${mins&&mins.filter(m=>m.r!==false).length?`<p class="mn">${mins.filter(m=>m.r!==false).map(m=>`${esc(m.nm)}: ${esc(minShort(m.r))}${m.m&&m.m.ok!==null?(m.m.ok?" ✓":" ✗"):""}`).join(" · ")}</p>`:""}
+      ${(()=>{if(p.mode==="정시")return"";const ck=[],st=minState(mins);
+        ck.push([st==="nf"||st==="unk"?null:st==="none"||st==="some"||st==="ok",st==="nf"?"최저 정보 없음":st==="none"?"최저 없음":st==="ok"||st==="some"?"최저 충족":st==="no"?"최저 미충족"+((mins.find(m=>m.m&&m.m.short)||{}).m?` (${mins.filter(m=>m.m&&m.m.short).map(m=>m.m.short).sort((a,b)=>a-b)[0]}등급 부족)`:""):"모의고사 등급 넣기"]);
+        const rc=recFor(i.f);if(rc){const T=taken(),have=rc[2].filter(x=>T.has(x)).length;ck.push([have===rc[2].length,`${rc[0]} 권장과목 ${have}/${rc[2].length} 이수`])}
+        if(i.iv.length)ck.push([null,"면접 있는 전형: "+i.iv.join(", ")]);
+        return`<ul class="ck">${ck.map(([o,t])=>`<li class="${o===true?"ok":o===false?"no":""}">${esc(t)}</li>`).join("")}</ul>`})()}
+      <textarea class="memo" data-memo="${k}" placeholder="메모 (면접 준비, 자소서 소재 등)" rows="1">${esc(p.memo||"")}</textarea>
       <button type="button" class="link" data-open="${U.indexOf(u)}">입결·요강 보기</button></div>`};
   const adv=advice(sus);
   box.innerHTML=`<div class="dd">${DAYS.map(([l,t])=>`<div><small>${l}</small><b>${dday(t)}</b><small>${t.replace(/-/g,".")}</small></div>`).join("")}</div>
-  <h2 class="h">수시 지원 카드 <small class="note">${sus.length}/6 · ${S.track}</small></h2>
+  <details class="card cal"><summary><b>2028 입시 일정</b></summary><ul>${CAL.map(([l,a,b,n])=>`<li><span>${l}<small>${n}</small></span><span>${a.slice(2).replace(/-/g,".")}${b?"~"+b.slice(5).replace(/-/g,"."):""}</span><b>${dday(a)}</b></li>`).join("")}</ul><p class="note" style="margin:0">대학별 세부 일정은 2028 모집요강에서 확정돼요.</p></details>
+  <h2 class="h">수시 지원 카드 <small class="note">${sus.length}/6 · ${S.field||S.track}</small></h2>
+  ${sus.length?`<div class="sim card"><div class="ir"><span>목표 시뮬레이터 · 내신이 <b id="simv">${Math.abs(S.sim||0).toFixed(2)}</b>등급 ${(S.sim||0)>=0?"오르면":"내리면"}</span><button type="button" class="link" id="simr">원래대로</button></div><input type="range" id="sim" min="-0.5" max="0.5" step="0.05" value="${S.sim||0}"></div>`:""}
   ${sus.length?`<div class="bal">${ST.map((s,i)=>`<div class="j${i}"><b>${n[i]}</b><small>${s}</small></div>`).join("")}</div>
   ${adv.length?`<ul class="adv">${adv.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`:""}
   ${sus.map(card).join("")}`:`<p class="note">아직 담은 학교가 없어요. 지도에서 학교를 누르고 '☆ 담기'를 누르면 지금 고른 전형·학과로 여기에 담겨요.</p>`}
@@ -1067,12 +1150,19 @@ function planUI(){const box=$("plan"),sus=S.pins.map((p,k)=>({p,k,i:pinInfo(p)})
   ${S.pins.length>1?`<h2 class="h">한눈에 비교</h2><div class="cmpw"><table class="cmp"><thead><tr><th>학교</th><th>전형</th><th class="n">70%컷</th><th class="n">차이</th><th>판정</th><th>최저</th></tr></thead><tbody>${S.pins.map(p=>{const i=pinInfo(p);if(!i)return"";const{u,d,val,j,mins}=i;
     return`<tr><td>${esc(u.n)}<span class="src">${esc(d?d.nm:"-")}</span></td><td>${p.mode}</td><td class="n">${d?fmtM(d.c[1],p.mode):"-"}</td><td class="n">${d?(p.mode==="정시"?(val-d.c[1]>=0?"+":"")+(val-d.c[1]).toFixed(1):(d.c[1]-val>=0?"+":"")+(d.c[1]-val).toFixed(2)):"-"}</td><td>${j!=null?`<span class="tag j${j}">${ST[j]}</span>`:"-"}</td><td>${p.mode==="정시"?"-":minSum(mins)}</td></tr>`}).join("")}</tbody></table></div>
   <p class="note">차이가 +면 여유, -면 부족이에요. 입결은 추정 예시, 최저는 2028 시행계획 기준이에요.</p>`:""}
+  ${S.pins.length?`<button type="button" class="btn ghost" id="share">지원 카드 이미지로 저장</button>`:""}
   <details class="bk"><summary>백업 · 복원</summary>
    <p class="note">성적·담은 학교·입력한 입결을 글자 코드로 옮겨요. 다른 기기에서 '복원'에 붙여 넣으면 그대로 돌아와요.</p>
    <textarea id="bktx" placeholder="여기에 백업 코드를 붙여 넣으세요"></textarea>
    <div class="row" style="margin-top:6px"><button class="btn" id="bkout" type="button">백업 코드 만들기</button><button class="btn ghost" id="bkin" type="button">복원</button></div>
    <p class="note" id="bkmsg"></p></details>`;
+  box.oninput=e=>{const t=e.target;if(t.dataset.memo!=null){S.pins[+t.dataset.memo].memo=t.value;save();t.style.height="auto";t.style.height=t.scrollHeight+"px"}
+    if(t.id==="sim"){S.sim=+t.value;$("simv").textContent=Math.abs(S.sim).toFixed(2)}};
+  box.onchange=e=>{if(e.target.id==="sim"){save();const y=scrollY;planUI();scrollTo(0,y)}};
+  box.querySelectorAll(".memo").forEach(t=>{t.style.height=t.scrollHeight+"px"});
   box.onclick=e=>{const t=e.target.closest("button");if(!t)return;
+    if(t.id==="simr"){S.sim=0;save();planUI();return}
+    if(t.id==="share"){shareImg();return}
     if(t.dataset.rm!=null){S.pins.splice(+t.dataset.rm,1);save();planUI();return}
     if(t.dataset.mv){const [k,dlt]=t.dataset.mv.split(",").map(Number),j=k+dlt;if(j<0||j>=S.pins.length)return;[S.pins[k],S.pins[j]]=[S.pins[j],S.pins[k]];save();planUI();return}
     if(t.dataset.open){const p=S.pins.find(p=>U.findIndex(u=>u.n===p.n)===+t.dataset.open);if(p){S.mode=p.mode;S.dep=p.dep;q.value=S.dep;save();sugg();favChips();scoreUI();render()}STAB="ip";open(+t.dataset.open);return}
@@ -1081,6 +1171,20 @@ function planUI(){const box=$("plan"),sus=S.pins.map((p,k)=>({p,k,i:pinInfo(p)})
     if(t.id==="bkin"){try{const o=JSON.parse(decodeURIComponent(escape(atob($("bktx").value.trim()))));if(!o||!o.S)throw 0;
         localStorage.setItem("ipgyeol7",JSON.stringify(o.S));localStorage.setItem("ipgyeol7g",JSON.stringify(o.G||[]));localStorage.setItem("ipgyeol_ov",JSON.stringify(o.OV||{}));
         $("bkmsg").textContent="복원했어요. 다시 불러올게요.";setTimeout(()=>location.reload(),600)}catch(_){$("bkmsg").textContent="코드가 올바르지 않아요. 전체를 빠짐없이 붙여 넣었는지 확인해 주세요."}}}}
+function shareImg(){const L=S.pins.map(p=>({p,i:pinInfo(p)})).filter(x=>x.i),W=720,rh=78,H=150+L.length*rh+40,c=document.createElement("canvas");c.width=W*2;c.height=H*2;
+  const g=c.getContext("2d");g.scale(2,2);const ink="#0b0b0b",mute="#6b6b6b";g.fillStyle="#fff";g.fillRect(0,0,W,H);
+  g.fillStyle=ink;g.font="900 30px 'Noto Sans KR',sans-serif";g.fillText("나의 지원 카드",32,58);
+  g.font="500 15px 'Noto Sans KR',sans-serif";g.fillStyle=mute;g.fillText(`${S.field||"공학"} 계열 · 내신 ${valFor("교과").toFixed(2)}등급 · ${DAYS[0][0]} ${dday(DAYS[0][1])}`,32,88);
+  const tc=["#0b0b0b","#6e6e6e","#c4c4c4","#ffffff"];
+  L.forEach(({p,i},k)=>{const y=120+k*rh;g.fillStyle="#f2f2f2";g.fillRect(24,y,W-48,rh-10);
+    g.fillStyle=ink;g.font="800 20px 'Noto Sans KR',sans-serif";g.fillText(i.u.n,44,y+30);
+    g.font="500 14px 'Noto Sans KR',sans-serif";g.fillStyle=mute;g.fillText(`${p.mode} · ${i.d?i.d.nm+" · 70%컷 "+fmtM(i.d.c[1],p.mode):"자료 없음"}${p.mode!=="정시"?" · "+({nf:"최저 정보 없음",none:"최저 없음",some:"일부 최저 없음",ok:"최저 충족",no:"최저 미충족",unk:"최저 미확인"}[minState(i.mins)]||""):""}`,44,y+54);
+    if(i.j!=null){g.fillStyle=tc[i.j];g.strokeStyle=ink;g.lineWidth=1.5;g.beginPath();g.roundRect?g.roundRect(W-140,y+18,90,32,8):g.rect(W-140,y+18,90,32);g.fill();g.stroke();g.fillStyle=i.j<2?"#fff":ink;g.font="800 15px 'Noto Sans KR',sans-serif";g.textAlign="center";g.fillText(ST[i.j],W-95,y+40);g.textAlign="left"}});
+  g.fillStyle=mute;g.font="400 12px 'Noto Sans KR',sans-serif";g.fillText("입결은 추정·참고값이에요 · 입결 지도",32,H-18);
+  const url=c.toDataURL("image/png");let ov=$("shov");if(!ov){ov=document.createElement("div");ov.id="shov";document.body.appendChild(ov)}
+  ov.innerHTML=`<div class="shin"><img src="${url}" alt="지원 카드 이미지"><p class="note">이미지를 길게 눌러 저장하거나 공유하세요.</p><div class="row">${window.AppBridge?`<button class="btn" type="button" id="shsave">사진 앱에 저장</button>`:`<a class="btn" download="지원카드.png" href="${url}">저장</a>`}<button class="btn ghost" type="button" id="shx">닫기</button></div></div>`;ov.hidden=false;
+  ov.onclick=e=>{if(e.target===ov||e.target.id==="shx")ov.hidden=true;if(e.target.id==="shsave")window.AppBridge.saveImage(url.split(",")[1],"지원카드_"+Date.now()+".png")};
+  if(navigator.canShare){c.toBlob(b=>{const f=new File([b],"지원카드.png",{type:"image/png"});if(navigator.canShare({files:[f]})){const sb=document.createElement("button");sb.className="btn ghost";sb.type="button";sb.textContent="공유";sb.onclick=()=>navigator.share({files:[f],title:"나의 지원 카드"}).catch(()=>{});ov.querySelector(".row").prepend(sb)}})}}
 // ── 과목 추천 (2028 전공 연계 권장과목)
 const SCI_C=["역학과 에너지","전자기와 양자","물질과 에너지","화학 반응의 세계","세포와 물질대사","생물의 유전","지구시스템과학","행성우주과학"];
 // 대학별 [수학, 과학 일반선택, 과학 진로선택, 진로선택 최소 과목 수, 출처, 확인 수준]
@@ -1138,7 +1242,7 @@ function show(v){S.view=v;save();press($("views"),v);
 seg($("views"),VIEWS,S.view);
 $("views").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)};
 
-q.value=S.dep;sugg();favChips();show(S.view);
+q.value=S.dep;sugg();favChips();fieldBtn();show(S.view);onb(false);
 const ro=new ResizeObserver(()=>{if(!M3)return;const W=mbox3.clientWidth,H=mbox3.clientHeight;if(!W||!H)return;M3.renderer.setSize(W,H);M3.fgR.setSize(W,H);M3.cam.aspect=W/H;M3.cam.updateProjectionMatrix()});ro.observe(mbox3);
 addEventListener("resize",()=>document.querySelectorAll(".seg").forEach(pill));
 document.fonts&&document.fonts.ready.then(()=>document.querySelectorAll(".seg").forEach(pill));
