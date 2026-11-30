@@ -406,7 +406,11 @@ for(const s of MORE.split("|")){const p=s.split(",");U.push({n:p[0],x:+p[1],y:+p
 // 등급 환산
 const P9=[0,4,11,23,40,60,77,89,96,100],P5=[0,10,34,66,90,100];
 const pctOf=v=>{v=Math.min(9,Math.max(1,v));const i=Math.min(8,Math.floor(v)-1);return P9[i]+(P9[i+1]-P9[i])*(v-1-i)};
-const to5=v=>{const p=pctOf(v);let j=0;while(j<4&&p>P5[j+1])j++;return 1+j+(p-P5[j])/(P5[j+1]-P5[j])};
+// 9등급 → 5등급: 경기도진학지도협의회 대응표(협력교 63개교 16,110명, 2025 고1 1~2학기 12개 공통과목 석차등급 누적비 기준)
+// [5등급제 평균, 같은 누적비의 9등급] — 표 사이는 직선 보간, 9등급 4.75(5등급 3.0) 밖은 마지막 구간 기울기로 연장
+const GJ=[[1,1.39],[1.083,1.53],[1.167,1.73],[1.25,1.87],[1.333,2.03],[1.417,2.18],[1.5,2.31],[1.583,2.45],[1.667,2.61],[1.75,2.73],[1.833,2.88],[1.917,3],[2,3.16],[2.083,3.28],[2.167,3.41],[2.25,3.54],[2.333,3.68],[2.417,3.8],[2.5,3.95],[2.583,4.08],[2.667,4.21],[2.75,4.34],[2.833,4.48],[2.917,4.61],[3,4.75]];
+const to5=v=>{if(v<=GJ[0][1])return 1;for(let i=1;i<GJ.length;i++)if(v<=GJ[i][1]){const[a,b]=GJ[i-1],[c,d]=GJ[i];return a+(c-a)*(v-b)/(d-b)}
+  const[a,b]=GJ[GJ.length-2],[c,d]=GJ[GJ.length-1];return Math.min(5,c+(c-a)/(d-b)*(v-d))};
 const r2=v=>Math.round(v*100)/100,r1=v=>Math.round(v*10)/10,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
 const D={med:["의예과",0],nur:["간호학과",-.4],cs:["컴퓨터공학과",-.15],ee:["전자공학과",-.05],me:["기계공학과",0],ce:["화학공학과",-.05],mse:["신소재공학과",.05],arch:["건축학과",0],bio:["생명과학과",.1],math:["수학과",.15],phy:["물리학과",.25],chem:["화학과",.2],biz:["경영학과",-.1],eco:["경제학과",0],psy:["심리학과",-.1],sw:["사회복지학과",.3],kor:["국어국문학과",.2],eng:["영어영문학과",.15],edu:["초등교육과",0],theo:["신학과",0],art:["예술계열(실기)",0],pe:["체육학과",0],kun:["무학과(자연·공학 통합)",-.1]};
@@ -807,7 +811,7 @@ function open(i,f=true){cur=i;const u=U[i],ds=depts(u,S.mode).sort((a,b)=>(S.fav
   <div id="pane-ip" class="pane"${STAB==="ip"?"":" hidden"}><div class="seg" id="smode"></div>
   ${ds.length?"":`<p class="note">과학기술원은 학생부종합(학종)으로만 뽑아요. 위에서 학종을 고르세요.</p>`}<table><thead><tr><th>학과</th><th class="n">50%컷</th><th class="n">70%컷</th><th class="n">판정</th></tr></thead><tbody>${ds.map(d=>{const j=judge(d.c[1],S.mode,val);
   return`<tr class="${d.nm===S.dep?"hit":""}"><td>${S.favs.includes(d.nm)?"★ ":""}${esc(d.nm)}<span class="src${d.real?" real":""}">${d.pub?"2026 실제 입결":d.real?"입력한 실제값":"추정"}</span></td><td class="n">${fmt(d.c[0])}${d.c.length>2?`<span class="src">9등급 ${d.c[2].toFixed(2)}</span>`:""}</td><td class="n">${fmt(d.c[1])}${d.c.length>2?`<span class="src">9등급 ${d.c[3].toFixed(2)}</span>`:""}</td><td class="n"><span class="tag j${j}">${ST[j]}</span></td></tr>`}).join("")}</tbody></table>
-  <p class="note">${isJ()?"정시는 수능 백분위 기준이에요.":"큰 숫자는 5등급제 환산값, 작은 숫자는 9등급제 원값이에요."} 판정은 70%컷 기준이에요.</p>
+  <p class="note">${isJ()?"정시는 수능 백분위 기준이에요.":"큰 숫자는 5등급제 환산값(경기진협 누적비 대응표 기준), 작은 숫자는 9등급제 원값이에요."} 판정은 70%컷 기준이에요.</p>
   <a class="out" href="https://www.adiga.kr" target="_blank" rel="noopener">대학어디가에서 실제 입결 확인 →</a></div>
   <div id="pane-rq" class="pane"${STAB==="rq"?"":" hidden"}>${reqHTML(u)}</div>`;
   $("sheet").classList.add("on");$("scrim").classList.add("on");
