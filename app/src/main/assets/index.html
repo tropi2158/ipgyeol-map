@@ -213,6 +213,23 @@ input[type=range]{accent-color:var(--ink)}
 .mb circle{stroke:none!important}.mb.sel circle{stroke:var(--ink)!important;stroke-width:3}
 .mb.tap>g{transform-box:fill-box;transform-origin:center;animation:squish .55s cubic-bezier(.3,1.8,.5,1)}@keyframes squish{0%{transform:scale(.9)}60%{transform:scale(1.07)}100%{transform:none}}
 
+
+.pin{font:inherit;font-size:13px;font-weight:700;min-height:34px;padding:0 12px;border:1px solid var(--ink);border-radius:var(--r);background:none;color:var(--ink);cursor:pointer;white-space:nowrap}
+.pin.on{background:var(--ink);color:var(--bg)}.minfo .ih .pin{margin-left:auto}
+.chips button.sch{border-style:dashed}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.lhead select{font:inherit;font-size:13px;min-height:34px;padding:0 8px;width:auto;flex:none}.lhead .mlab{margin:0!important}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:9999;max-width:86vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.dd{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dd div{background:var(--card);border-radius:var(--r);padding:12px 14px;display:grid}.dd b{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}.dd small{color:var(--mute);font-size:12px}
+.bal{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.bal div{background:var(--card);border-radius:var(--r);padding:8px;text-align:center;display:grid}.bal b{font-size:20px}.bal small{font-size:12px;color:var(--mute)}
+.adv{margin:0;padding-left:18px;color:var(--mute);font-size:13.5px;display:grid;gap:2px}
+.pc{background:var(--card);border-radius:var(--r);padding:12px 14px;display:grid;gap:4px;animation:rise .3s var(--ease) both}
+.pt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pt b{font-size:17px}.pa{margin-left:auto;display:flex;gap:2px}
+.pa button{font:inherit;width:32px;height:32px;border:0;background:none;color:var(--mute);cursor:pointer;border-radius:8px}.pa button:hover{color:var(--ink)}
+.pc .mn{margin:0}.pc .link{justify-self:start}
+.cmpw{overflow-x:auto}.cmp{width:100%;font-size:13.5px}.cmp td,.cmp th{padding:8px 6px;white-space:nowrap}
+.bk textarea{min-height:80px;font-size:12px}
+.h small{font-weight:400;margin-left:6px}
 /* 태블릿 가로: 3D 가운데, 옵션은 양옆 */
 .mlab{display:none}
 @media (min-width:900px) and (orientation:landscape){
@@ -270,12 +287,13 @@ input[type=range]{accent-color:var(--ink)}
     <div class="chips" id="favs" aria-label="관심 학과"></div>
     <span class="mlab">판정</span>
     <div class="seg st" id="tabs" aria-label="판정"></div>
+    <div class="chips" id="filt"><button type="button" id="minonly">최저 충족 학교만</button></div>
    </div>
 
     <div class="mmbox"><div id="mind" role="img" aria-label="3D 대학 마인드맵"><div id="mlabels"></div></div><button class="mfit" id="mmfit" type="button">전체</button>
       <div class="minfo" id="minfo" hidden></div></div>
    <div class="mside mr">
-    <span class="mlab">학교 목록</span>
+    <div class="lhead"><span class="mlab" style="display:block">학교 목록</span><select id="sort" aria-label="정렬"><option value="cut">컷 순</option><option value="near">내 성적과 가까운 순</option><option value="name">이름순</option></select></div>
     <ul class="list" id="list"></ul>
     <p class="note">공 아래 숫자는 학교 평균 등급(고른 학과·전형의 70%컷, 정시는 백분위)이고, 그 아래는 수능최저(예: 3합7·한4)예요. 묶음에는 소속 학교 평균이 나와요. 한 손가락으로 돌리고, 두 손가락으로 확대해요. 가운데 공 → 묶음 → 학교 순서로 눌러 펼쳐요. 학교를 한 번 누르면 정보가 나와요. 원 색이 진할수록 안정이에요(검정 안정 · 진회색 적정 · 연회색 소신 · 흰색 상향). 수치는 추정 예시예요.</p>
     <details>
@@ -316,6 +334,9 @@ input[type=range]{accent-color:var(--ink)}
   <!-- 추이 분석 -->
   <section class="view" id="v-trend">
     <div id="tr"></div>
+  </section>
+  <section class="view" id="v-plan">
+    <div id="plan"></div>
   </section>
 </div>
 
@@ -592,7 +613,7 @@ const X=l=>(l-125.8)*100,Y=l=>(38.75-l)*125;
 const COAST=[[126.1,37.75],[126.7,37.95],[127.1,38.25],[127.6,38.33],[128.1,38.32],[128.36,38.62],[128.6,38.2],[128.95,37.75],[129.1,37.45],[129.35,37.0],[129.42,36.5],[129.45,36.05],[129.58,36.05],[129.4,35.6],[129.3,35.35],[129.1,35.1],[128.7,35.0],[128.4,34.85],[128.0,34.9],[127.7,34.75],[127.4,34.5],[127.0,34.6],[126.6,34.3],[126.35,34.5],[126.4,34.9],[126.3,35.1],[126.45,35.5],[126.6,35.95],[126.5,36.2],[126.2,36.6],[126.5,36.9],[126.8,37.0],[126.6,37.4],[126.4,37.6]];
 const pts=a=>a.map(([a,b])=>X(a).toFixed(1)+","+Y(b).toFixed(1)).join(" ");
 const REG={"전체":0,"서울":0,"수도권":0,"거점국립대":0,"지역 대학":0,"과학기술원":0};
-const VIEWS=[["map","지도"],["grade","성적"],["trend","분석"],["subj","과목"]];
+const VIEWS=[["map","지도"],["grade","성적"],["trend","분석"],["plan","지원"],["subj","과목"]];
 
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 let S={view:"map",mode:"교과",g:2.5,p:85,dep:"",reg:"전체",tab:1,useAvg:true};
@@ -625,6 +646,7 @@ const place=u=>u.grp==="서울"?"서울":u.grp+" · "+u.city;
 function rows(mode=S.mode,val=myVal()){const out=[];for(const u of U){const ds=depts(u,mode);let d;
   if(S.dep){d=ds.find(x=>x.nm===S.dep);if(!d)continue}
   else{if(u.k==="k"&&mode!=="학종")continue;d={nm:"학교 대표",c:est(u.t,mode)}}
+  if(S.minOnly&&mode===S.mode&&!isJ()&&mockReady()){const M=minRowsFor(u);if(M&&M.length&&!M.some(r=>{const m=meetMin(r[5]);return m&&m.ok}))continue}
   out.push({u,d,j:judge(d.c[1],mode,val)})}return out}
 function target(){const [a,b,c,d]=REG[S.reg];const w=X(b)-X(a),h=Y(c)-Y(d);
   const r=svg.clientWidth/svg.clientHeight||.6;let W=w,H=h;if(W/H<r)W=H*r;else H=W/r;
@@ -657,9 +679,10 @@ function panel(R){R=(R||rows()).filter(x=>inReg(x.u));const n=[0,0,0,0];R.forEac
   const tabs=$("tabs");
   if(!tabs.children.length)seg(tabs,ST.map((s,i)=>[String(i),`<i class="mk" style="background:var(--s${i+1})${i===3?";border-style:dashed":""}"></i>${s}<b></b>`]),String(S.tab));
   tabs.querySelectorAll("button").forEach((b,i)=>b.querySelector("b").textContent=n[i]);press(tabs,String(S.tab));
-  const L=R.filter(x=>x.j===S.tab).sort((a,b)=>isJ()?b.d.c[1]-a.d.c[1]:a.d.c[1]-b.d.c[1]);
-  $("list").innerHTML=L.length?L.map((x,i)=>`<li style="animation-delay:${Math.min(i,12)*25}ms"><button type="button" data-i="${U.indexOf(x.u)}"><span class="nm">${esc(x.u.n)}${REQ[x.u.n]?` <span class="tag j2" style="font-size:11px;padding:0 6px">요강</span>`:""}<span class="dp">${x.u.grp==="서울"?"":place(x.u)+" · "}${esc(x.d.nm)} · ${S.mode} 70%컷${x.d.real?" · 실제":""}</span></span><span class="n">${fmt(x.d.c[1])}<span class="tag j${x.j}">${ST[x.j]}</span></span></button></li>`).join("")
-    :`<li class="empty">이 조건에 맞는 학교가 없어요.</li>`}
+  const v0=myVal(),L=R.filter(x=>x.j===S.tab).sort(S.sort==="name"?(a,b)=>a.u.n.localeCompare(b.u.n,"ko"):S.sort==="near"?(a,b)=>Math.abs(a.d.c[1]-v0)-Math.abs(b.d.c[1]-v0):(a,b)=>isJ()?b.d.c[1]-a.d.c[1]:a.d.c[1]-b.d.c[1]);
+  const fb=$("minonly");if(fb)fb.setAttribute("aria-pressed",!!S.minOnly);
+  $("list").innerHTML=L.length?L.map((x,i)=>`<li style="animation-delay:${Math.min(i,12)*25}ms"><button type="button" data-i="${U.indexOf(x.u)}"><span class="nm">${pinned(x.u.n)?"★ ":""}${esc(x.u.n)}${REQ[x.u.n]?` <span class="tag j2" style="font-size:11px;padding:0 6px">요강</span>`:""}<span class="dp">${x.u.grp==="서울"?"":place(x.u)+" · "}${esc(x.d.nm)} · ${S.mode} 70%컷${x.d.real?" · 실제":""}</span></span><span class="n">${fmt(x.d.c[1])}<span class="tag j${x.j}">${ST[x.j]}</span></span></button></li>`).join("")
+    :`<li class="empty">이 조건에 맞는 학교가 없어요.${S.minOnly?" '최저 충족 학교만'을 끄면 더 보여요.":""}</li>`}
 function render(){const R=rows();mpaint(R);panel(R)}
 
 // 성적 표시
@@ -682,20 +705,32 @@ $("mode").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.mode=b.d
 // 학과 검색 & 지역 & 판정
 const q=$("q");
 function sugg(){const t=q.value.trim().replace(/\s/g,"");if(!t||(S.dep&&t===S.dep.replace(/\s/g,""))){$("sugg").innerHTML="";return}
-  const L=allNames().filter(n=>n.replace(/\s/g,"").includes(t));
-  $("sugg").innerHTML=L.length?L.map(n=>`<button type="button" aria-pressed="${S.dep===n}">${esc(n)}</button>`).join(""):`<span class="note" style="padding:8px 2px">찾는 학과가 없어요</span>`}
+  const L=allNames().filter(n=>n.replace(/\s/g,"").includes(t)),SC=U.map((u,i)=>[u,i]).filter(([u])=>u.n.includes(t)).slice(0,6);
+  $("sugg").innerHTML=SC.map(([u,i])=>`<button type="button" class="sch" data-school="${i}">학교 · ${esc(u.n)}</button>`).join("")+(L.length?L.map(n=>`<button type="button" aria-pressed="${S.dep===n}">${esc(n)}</button>`).join(""):SC.length?"":`<span class="note" style="padding:8px 2px">찾는 학과·학교가 없어요</span>`)}
 q.addEventListener("input",()=>{const t=q.value.trim(),hit=allNames().filter(n=>n.includes(t));
   S.dep=!t?"":hit.length===1?hit[0]:(hit.includes(t)?t:"");save();sugg();favChips();render()});
-$("sugg").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.dep=b.textContent;q.value=S.dep;save();sugg();favChips();render()};
+$("sugg").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.school){q.value=S.dep;sugg();if(S.view==="map"&&mbuilt&&M3)minfo(+b.dataset.school);else open(+b.dataset.school);return}S.dep=b.textContent;q.value=S.dep;save();sugg();favChips();render()};
 $("reg").innerHTML=Object.keys(REG).map(r=>`<option${r===S.reg?" selected":""}>${r}</option>`).join("");
 $("reg").onchange=e=>{S.reg=e.target.value;save();render();mregion()};
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.tab=+b.dataset.v;save();render()};
+$("minonly").onclick=()=>{if(!S.minOnly&&!mockReady()){toast("성적 탭에서 모의고사 등급을 먼저 넣어 주세요");return}S.minOnly=!S.minOnly;save();render()};
+$("sort").value=S.sort||"cut";$("sort").onchange=e=>{S.sort=e.target.value;save();render()};
+function toast(t){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el)}el.textContent=t;el.classList.remove("on");el.offsetHeight;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2200)}
+// ── 지원 카드(관심 학교)
+const pinKey=(n,m=S.mode,d=S.dep||"")=>n+"|"+m+"|"+d;
+const pinned=n=>S.pins.some(p=>p.n===n&&p.mode===S.mode);
+function pinToggle(n){const k=pinKey(n),i=S.pins.findIndex(p=>pinKey(p.n,p.mode,p.dep)===k);
+  if(i>=0){S.pins.splice(i,1);toast(`${n} · ${S.mode}을(를) 지원 카드에서 뺐어요`)}else{S.pins.push({n,mode:S.mode,dep:S.dep||""});toast(`${n} · ${S.mode}${S.dep?" · "+S.dep:""}을(를) 지원 카드에 담았어요`)}
+  save();render();if(cur!=null)open(cur,false);if(MSEL!=null)minfo(MSEL,true)}
+const isPinned=n=>S.pins.some(p=>pinKey(p.n,p.mode,p.dep)===pinKey(n));
+const pinBtn=n=>`<button class="pin${isPinned(n)?" on":""}" type="button" data-pin="${esc(n)}" aria-label="지원 카드에 담기">${isPinned(n)?"★ 담음":"☆ 담기"}</button>`;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pin]");if(b){e.stopPropagation();pinToggle(b.dataset.pin)}},true);
 
 // 학교 상세
 let STAB="ip";
 function open(i,f=true){cur=i;const u=U[i],ds=depts(u,S.mode).sort((a,b)=>(S.favs.includes(b.nm)-S.favs.includes(a.nm))||(isJ()?b.c[1]-a.c[1]:a.c[1]-b.c[1])),val=myVal();
   $("sin").innerHTML=`<div class="grip"></div>
-  <div class="sh"><div><h2>${esc(u.n)}</h2><p>${place(u)} · 작년(2026학년도) 입결</p></div><button class="x" id="cls" type="button" aria-label="닫기">×</button></div>
+  <div class="sh"><div><h2>${esc(u.n)}</h2><p>${place(u)} · 작년(2026학년도) 입결</p></div><div style="display:flex;gap:8px;align-items:center">${pinBtn(u.n)}<button class="x" id="cls" type="button" aria-label="닫기">×</button></div></div>
   <div class="seg" id="stab"></div>
   <div id="pane-ip" class="pane"${STAB==="ip"?"":" hidden"}><div class="seg" id="smode"></div>
   ${ds.length?"":`<p class="note">과학기술원은 학생부종합(학종)으로만 뽑아요. 위에서 학종을 고르세요.</p>`}<table><thead><tr><th>학과</th><th class="n">50%컷</th><th class="n">70%컷</th><th class="n">판정</th></tr></thead><tbody>${ds.map(d=>{const j=judge(d.c[1],S.mode,val);
@@ -727,7 +762,7 @@ $("reset").onclick=()=>{OV={};try{localStorage.removeItem("ipgyeol_ov")}catch(e)
 
 
 // ── 관심 학과
-S.favs=Array.isArray(S.favs)?S.favs:[];
+S.favs=Array.isArray(S.favs)?S.favs:[];S.pins=Array.isArray(S.pins)?S.pins:[];if(!["cut","near","name"].includes(S.sort))S.sort="cut";
 function favCount(n){const R=U.map(u=>{const d=depts(u,S.mode).find(x=>x.nm===n);return d?judge(d.c[1],S.mode,myVal()):null}).filter(j=>j!=null);
   return{all:R.length,ok:R.filter(j=>j<=1).length,so:R.filter(j=>j===2).length}}
 function favChips(){$("favs").innerHTML=`<button type="button" class="edit" id="fedit">★ 관심 학과${S.favs.length?"":" 추가"}</button>`+
@@ -958,10 +993,11 @@ function minfo(i,keep){const box=$("minfo");if(i==null){box.hidden=true;MSEL=nul
   MSEL=i;const u=U[i],x=rows().find(r=>r.u===u);
   if(M3)M3.L.forEach(g=>g.leaves.forEach(l=>{l.mesh.userData.el.classList.toggle("sel",l.ui===i);if(l.ui===i&&!keep){l.mesh.userData.sv=.35}}));
   const fresh=box.hidden||!keep;
-  box.innerHTML=`<div class="ih"><b>${esc(u.n)}</b>${x?`<span class="tag j${x.j}" style="margin:0">${ST[x.j]}</span>`:""}<button class="x" id="mix" type="button" aria-label="닫기">×</button></div>
+  box.innerHTML=`<div class="ih"><b>${esc(u.n)}</b>${x?`<span class="tag j${x.j}" style="margin:0">${ST[x.j]}</span>`:""}${pinBtn(u.n)}<button class="x" id="mix" type="button" aria-label="닫기" style="margin-left:0">×</button></div>
    <div class="ir"><span>${place(u)}</span><span>${REQ[u.n]?"모집요강 있음":"모집요강 없음"}</span></div>
    <div class="ir"><span>${esc(x?x.d.nm:S.dep||"학교 대표")} · ${S.mode} 70%컷</span><b>${x?fmt(x.d.c[1]):"학과 없음"}</b></div>
    <div class="ir"><span>내 성적</span><b>${fmt(myVal())}</b></div>
+   ${x?`<div class="ir"><span>70%컷과 차이</span><span>${gapText(x.d.c[1],S.mode,myVal())}</span></div>`:""}
    ${(()=>{const R=minRowsFor(u);if(isJ())return"";if(!R)return`<div class="ir"><span>2028 최저 · ${S.track}</span><span>확인 못함</span></div>`;if(!R.length)return`<div class="ir"><span>2028 최저 · ${S.track}</span><span>${S.mode} 전형 없음</span></div>`;return R.map(x=>{const m=meetMin(x[5]);return`<div class="ir"><span>최저 · ${esc(x[1].replace(/\(.*\)/,""))}</span><span style="display:flex;gap:6px;align-items:center;text-align:right">${esc(x[5]===false?"없음":m&&m.ok!==null?m.txt:minShort(x[5]))} ${x[5]===false||x[5]==null?"":minBadge(m)}</span></div>`}).join("")+`<div class="ir"><span>계열</span><span class="trk">${["인문","자연"].map(t=>`<button type="button" data-trk="${t}" class="${S.track===t?"on":""}">${t}</button>`).join("")}</span></div>`})()}
    <button class="btn" id="mmore" type="button">입결·모집요강 자세히</button>`;
   if(fresh){box.hidden=false;box.style.animation="none";box.offsetHeight;box.style.animation=""}
@@ -986,6 +1022,65 @@ function minfo(i,keep){const box=$("minfo");if(i==null){box.hidden=true;MSEL=nul
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(M3){theme3();mpaint()}});
 window.ipgyeol3d={get m3(){return M3},get open(){return MOPEN},get sel(){return MSEL}};
 
+// ── 지원 탭: D-day, 수시 6장 카드, 비교, 백업
+const valFor=m=>m==="정시"?S.p:(S.useAvg&&graded()?avgAll():S.g);
+const fmtM=(v,m)=>m==="정시"?v.toFixed(1):v.toFixed(2);
+function gapText(c70,m,val){if(m==="정시"){const d=c70-val;return d<=0?`백분위 ${(-d).toFixed(1)} 여유`:`백분위 ${d.toFixed(1)} 부족`}
+  const d=val-c70;return d<=0?`${(-d).toFixed(2)}등급 여유`:`${d.toFixed(2)}등급 올려야 해요`}
+const DAYS=[["2028 수능","2027-11-18"],["수능 성적 발표","2027-12-10"]];
+function dday(t){const a=new Date();a.setHours(0,0,0,0);const b=new Date(t+"T00:00:00");const n=Math.round((b-a)/864e5);return n>0?`D-${n}`:n===0?"D-DAY":`D+${-n}`}
+function pinInfo(p){const u=U.find(x=>x.n===p.n);if(!u)return null;const ds=depts(u,p.mode);
+  const d=p.dep?ds.find(x=>x.nm===p.dep):(u.k==="k"&&p.mode!=="학종"?null:{nm:"학교 대표",c:est(u.t,p.mode)});
+  const val=valFor(p.mode),j=d?judge(d.c[1],p.mode,val):null;
+  let mins=[];const M=MIN28[u.n];if(p.mode!=="정시"){if(!M)mins=null;else mins=M.rows.filter(r=>r[0]===p.mode).map(r=>({nm:r[1],r:r[TRK()],m:meetMin(r[TRK()])}))}
+  return{u,d,val,j,mins}}
+// 한 전형 안에 여러 세부전형이 있으면, 하나라도 충족(또는 최저 없음)이면 '충족'으로 봐요
+function minState(mins){if(mins===null)return"nf";if(!mins||!mins.length)return"";if(mins.every(x=>x.r===false))return"none";
+  if(mins.some(x=>x.r===false))return"some";if(mins.some(x=>x.m&&x.m.ok===true))return"ok";if(mins.some(x=>x.m&&x.m.ok===false))return"no";return"unk"}
+function minSum(mins){const st=minState(mins),T={nf:["j3","최저 확인 못함"],none:["j0","최저 없음"],some:["j0","일부 최저 없음"],ok:["j0","최저 충족"],no:["j2","최저 미충족"],unk:["j3","최저 미확인"]}[st];
+  return T?`<span class="tag ${T[0]}" style="margin:0">${T[1]}</span>`:""}
+function advice(L){const n=[0,0,0,0];L.forEach(x=>x.i&&x.i.j!=null&&n[x.i.j]++);const out=[];
+  if(!L.length)return[];
+  if(L.length>6)out.push(`수시는 최대 6장이에요. 지금 ${L.length}장이라 ${L.length-6}장을 빼야 해요.`);
+  else if(L.length<6)out.push(`${6-L.length}장 더 쓸 수 있어요.`);
+  if(!n[0]&&!n[1])out.push("안정·적정 카드가 없어요. 하나쯤은 안정권을 넣어 두는 게 좋아요.");
+  if(n[3]>=3)out.push("상향 카드가 많아요. 최저나 면접에서 뒤집을 근거가 있는지 확인해 보세요.");
+  const bad=L.filter(x=>x.i&&minState(x.i.mins)==="no").map(x=>x.i.u.n);if(bad.length)out.push(`${bad.join(", ")}은(는) 지금 모의고사로는 최저를 못 맞춰요.`);
+  if(!mockReady()&&L.some(x=>x.i&&["no","unk"].includes(minState(x.i.mins))))out.push("성적 탭에서 모의고사 등급을 넣으면 최저 충족 여부까지 확인해요.");
+  return out}
+function planUI(){const box=$("plan"),sus=S.pins.map((p,k)=>({p,k,i:pinInfo(p)})).filter(x=>x.p.mode!=="정시"),jung=S.pins.map((p,k)=>({p,k,i:pinInfo(p)})).filter(x=>x.p.mode==="정시");
+  const n=[0,0,0,0];sus.forEach(x=>x.i&&x.i.j!=null&&n[x.i.j]++);
+  const card=x=>{const{p,k,i}=x;if(!i)return"";const{u,d,val,j,mins}=i;
+    return`<div class="pc"><div class="pt"><b>${esc(u.n)}</b>${j!=null?`<span class="tag j${j}" style="margin:0">${ST[j]}</span>`:""}${minSum(mins)}
+      <span class="pa"><button type="button" data-mv="${k},-1" aria-label="위로">↑</button><button type="button" data-mv="${k},1" aria-label="아래로">↓</button><button type="button" data-rm="${k}" aria-label="빼기">×</button></span></div>
+      <p class="mn">${p.mode} · ${esc(d?d.nm:p.dep||"학교 대표")}${d?` · 70%컷 ${fmtM(d.c[1],p.mode)} · 내 성적 ${fmtM(val,p.mode)} · ${gapText(d.c[1],p.mode,val)}`:" · 이 전형 자료 없음"}</p>
+      ${mins&&mins.filter(m=>m.r!==false).length?`<p class="mn">${mins.filter(m=>m.r!==false).map(m=>`${esc(m.nm)}: ${esc(minShort(m.r))}${m.m&&m.m.ok!==null?(m.m.ok?" ✓":" ✗"):""}`).join(" · ")}</p>`:""}
+      <button type="button" class="link" data-open="${U.indexOf(u)}">입결·요강 보기</button></div>`};
+  const adv=advice(sus);
+  box.innerHTML=`<div class="dd">${DAYS.map(([l,t])=>`<div><small>${l}</small><b>${dday(t)}</b><small>${t.replace(/-/g,".")}</small></div>`).join("")}</div>
+  <h2 class="h">수시 지원 카드 <small class="note">${sus.length}/6 · ${S.track}</small></h2>
+  ${sus.length?`<div class="bal">${ST.map((s,i)=>`<div class="j${i}"><b>${n[i]}</b><small>${s}</small></div>`).join("")}</div>
+  ${adv.length?`<ul class="adv">${adv.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`:""}
+  ${sus.map(card).join("")}`:`<p class="note">아직 담은 학교가 없어요. 지도에서 학교를 누르고 '☆ 담기'를 누르면 지금 고른 전형·학과로 여기에 담겨요.</p>`}
+  <h2 class="h">정시 관심 학교 <small class="note">${jung.length}곳</small></h2>
+  ${jung.length?jung.map(card).join(""):`<p class="note">정시 전형을 고른 상태에서 담으면 여기에 모여요.</p>`}
+  ${S.pins.length>1?`<h2 class="h">한눈에 비교</h2><div class="cmpw"><table class="cmp"><thead><tr><th>학교</th><th>전형</th><th class="n">70%컷</th><th class="n">차이</th><th>판정</th><th>최저</th></tr></thead><tbody>${S.pins.map(p=>{const i=pinInfo(p);if(!i)return"";const{u,d,val,j,mins}=i;
+    return`<tr><td>${esc(u.n)}<span class="src">${esc(d?d.nm:"-")}</span></td><td>${p.mode}</td><td class="n">${d?fmtM(d.c[1],p.mode):"-"}</td><td class="n">${d?(p.mode==="정시"?(val-d.c[1]>=0?"+":"")+(val-d.c[1]).toFixed(1):(d.c[1]-val>=0?"+":"")+(d.c[1]-val).toFixed(2)):"-"}</td><td>${j!=null?`<span class="tag j${j}">${ST[j]}</span>`:"-"}</td><td>${p.mode==="정시"?"-":minSum(mins)}</td></tr>`}).join("")}</tbody></table></div>
+  <p class="note">차이가 +면 여유, -면 부족이에요. 입결은 추정 예시, 최저는 2028 시행계획 기준이에요.</p>`:""}
+  <details class="bk"><summary>백업 · 복원</summary>
+   <p class="note">성적·담은 학교·입력한 입결을 글자 코드로 옮겨요. 다른 기기에서 '복원'에 붙여 넣으면 그대로 돌아와요.</p>
+   <textarea id="bktx" placeholder="여기에 백업 코드를 붙여 넣으세요"></textarea>
+   <div class="row" style="margin-top:6px"><button class="btn" id="bkout" type="button">백업 코드 만들기</button><button class="btn ghost" id="bkin" type="button">복원</button></div>
+   <p class="note" id="bkmsg"></p></details>`;
+  box.onclick=e=>{const t=e.target.closest("button");if(!t)return;
+    if(t.dataset.rm!=null){S.pins.splice(+t.dataset.rm,1);save();planUI();return}
+    if(t.dataset.mv){const [k,dlt]=t.dataset.mv.split(",").map(Number),j=k+dlt;if(j<0||j>=S.pins.length)return;[S.pins[k],S.pins[j]]=[S.pins[j],S.pins[k]];save();planUI();return}
+    if(t.dataset.open){const p=S.pins.find(p=>U.findIndex(u=>u.n===p.n)===+t.dataset.open);if(p){S.mode=p.mode;S.dep=p.dep;q.value=S.dep;save();sugg();favChips();scoreUI();render()}STAB="ip";open(+t.dataset.open);return}
+    if(t.id==="bkout"){const code=btoa(unescape(encodeURIComponent(JSON.stringify({v:1,S,G,OV}))));const ta=$("bktx");ta.value=code;ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}
+      $("bkmsg").textContent=ok?"코드를 만들고 복사했어요. 메모 앱 등에 붙여 넣어 보관하세요.":"코드를 만들었어요. 길게 눌러 전체 복사해 보관하세요.";return}
+    if(t.id==="bkin"){try{const o=JSON.parse(decodeURIComponent(escape(atob($("bktx").value.trim()))));if(!o||!o.S)throw 0;
+        localStorage.setItem("ipgyeol7",JSON.stringify(o.S));localStorage.setItem("ipgyeol7g",JSON.stringify(o.G||[]));localStorage.setItem("ipgyeol_ov",JSON.stringify(o.OV||{}));
+        $("bkmsg").textContent="복원했어요. 다시 불러올게요.";setTimeout(()=>location.reload(),600)}catch(_){$("bkmsg").textContent="코드가 올바르지 않아요. 전체를 빠짐없이 붙여 넣었는지 확인해 주세요."}}}}
 // ── 과목 추천 (2028 전공 연계 권장과목)
 const SCI_C=["역학과 에너지","전자기와 양자","물질과 에너지","화학 반응의 세계","세포와 물질대사","생물의 유전","지구시스템과학","행성우주과학"];
 // 대학별 [수학, 과학 일반선택, 과학 진로선택, 진로선택 최소 과목 수, 출처, 확인 수준]
@@ -1039,7 +1134,7 @@ $("sj-major").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.majo
 function show(v){S.view=v;save();press($("views"),v);
   for(const [id] of VIEWS)$("v-"+id).classList.toggle("on",id===v);
   if(v==="map"){scoreUI();requestAnimationFrame(()=>{if(!mbuilt)buildMind();render();mregion(true);pill($("mode"));pill($("tabs"))})}
-  if(v==="grade")gradeUI();if(v==="trend")trendUI();if(v==="subj")subjUI();window.scrollTo({top:0,behavior:"smooth"})}
+  if(v==="grade")gradeUI();if(v==="trend")trendUI();if(v==="plan")planUI();if(v==="subj")subjUI();window.scrollTo({top:0,behavior:"smooth"})}
 seg($("views"),VIEWS,S.view);
 $("views").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)};
 
