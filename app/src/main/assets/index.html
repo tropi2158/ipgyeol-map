@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>입결 지도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 수험생 도구, 흑백, 조용하고 또렷하게
+   IDEA: 흑백 인쇄된 입시 배치표 + 지도
+   PICTURE: 흑백 지도 위 명암 점, 성적 추이 선
+   COLOUR and TYPE: 흑·백·회색 단계만; Noto Sans KR
+   LAYOUT: 상단 보기 전환(지도/성적/분석) → 각 화면 한 줄기 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f4f4f4);--mute:light-dark(#6b6b6b,#9a9a9a);
+--card:light-dark(#f2f2f2,#1a1a1a);--line:light-dark(#e2e2e2,#262626);
+--sea:light-dark(#ececec,#141414);--land:light-dark(#ffffff,#222222);--edge:light-dark(#bdbdbd,#3d3d3d);
+--s1:var(--ink);--s2:light-dark(#6e6e6e,#a8a8a8);--s3:light-dark(#c4c4c4,#555555);--s4:transparent;
+--ease:cubic-bezier(.2,.7,.2,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:12px max(4vw,14px) 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.top h1{font-size:20px;font-weight:900;margin:0;white-space:nowrap}
+.view{display:none;gap:10px}
+.mside{display:grid;gap:10px;min-width:0}.mside>*{min-width:0}
+.view.on{display:grid;animation:rise .35s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--card);border-radius:12px;padding:4px}
+.seg .pill{position:absolute;top:4px;bottom:4px;left:4px;border-radius:9px;background:var(--bg);box-shadow:0 1px 3px #0003;transition:transform .3s var(--ease),width .3s var(--ease)}
+.seg button{position:relative;z-index:1;font:inherit;font-size:15px;font-weight:700;min-height:40px;padding:0 10px;border:0;background:none;color:var(--mute);cursor:pointer;transition:color .25s;white-space:nowrap}
+.seg button[aria-pressed=true]{color:var(--ink)}
+.seg.st button{font-size:13px;font-weight:500}
+.seg.st button b{font-variant-numeric:tabular-nums;margin-left:3px;font-weight:900}
+.mk{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0;border:1.5px solid var(--ink)}
+.score{display:flex;align-items:center;gap:12px}
+.big{display:flex;align-items:baseline;gap:2px}
+.big input{width:3.4em;font:900 34px/1 "Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;border:0;border-bottom:2px solid var(--line);background:none;color:var(--ink);padding:2px 0;text-align:left}
+.big small{font-size:14px;color:var(--mute)}
+input[type=range]{flex:1;height:44px;accent-color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin:0}
+.link{all:unset;cursor:pointer;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 120px}
+input[type=search],input[type=number].f,select{font:inherit;font-size:16px;height:46px;padding:0 12px;border-radius:12px;border:0;background:var(--card);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chips:empty{display:none}
+.chips button{flex:none;font:inherit;font-size:14px;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--edge);background:none;color:var(--ink);cursor:pointer;animation:fade .25s}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mapbox{border-radius:16px;overflow:hidden;background:var(--sea)}
+#map{display:block;width:100%;height:min(50vh,500px)}
+.land{fill:var(--land);stroke:var(--edge);stroke-linejoin:round}
+.dot{cursor:pointer;stroke:var(--ink);transition:r .35s var(--ease),fill .35s,opacity .35s,stroke-opacity .35s}
+.dot.j0{fill:var(--s1)}.dot.j1{fill:var(--s2)}.dot.j2{fill:var(--s3)}.dot.j3{fill:var(--land)}
+.dot.dim{opacity:.28}
+.lbl{fill:var(--ink);paint-order:stroke;stroke:var(--sea);font-weight:700;pointer-events:none;animation:fade .3s}
+.list{list-style:none;margin:0;padding:0}
+.list li{border-bottom:1px solid var(--line);animation:rise .3s var(--ease) both}
+.list button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:11px 2px;cursor:pointer}
+.list button:focus-visible{outline:2px solid var(--ink)}
+.nm{font-weight:700}.dp{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin-left:8px;border:1.5px solid var(--ink);white-space:nowrap}
+.tag.j0{background:var(--ink);color:var(--bg)}.tag.j1{background:var(--s2);border-color:var(--s2);color:var(--bg)}.tag.j2{background:none}.tag.j3{border-style:dashed;color:var(--mute);border-color:var(--mute)}
+.empty{color:var(--mute);padding:14px 0}
+details{font-size:14px}summary{cursor:pointer;color:var(--mute);padding:6px 0}
+textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
+.btn{font:inherit;font-size:15px;font-weight:700;min-height:46px;padding:0 16px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.card{background:var(--card);border-radius:14px;padding:14px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.sum div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.sum b{display:block;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.sum span{font-size:12px;color:var(--mute)}
+h2.h{font-size:17px;margin:6px 0 0}
+table{width:100%;border-collapse:collapse}
+td,th{padding:9px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+th{font-size:12px;color:var(--mute);font-weight:500}
+tbody tr{animation:fade .3s}
+.grow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);animation:rise .3s var(--ease) both}
+.grow .sn{font-weight:700;line-height:1.25}
+.grow .meta{display:flex;align-items:center;gap:4px;margin-top:2px}
+.grow select{height:30px;font-size:13px;padding:0 6px;border-radius:8px}
+.gb{display:flex;gap:4px}
+.gb button{width:40px;height:44px;border-radius:10px;border:1px solid var(--edge);background:none;color:var(--ink);font:900 17px "Noto Sans KR",sans-serif;cursor:pointer;transition:background .2s,color .2s,transform .12s}
+.gb button:active{transform:scale(.92)}
+.gb button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{font:inherit;font-size:14px;min-height:38px;padding:0 12px;border-radius:99px;border:1px solid var(--edge);background:none;color:var(--ink);cursor:pointer;transition:background .2s,color .2s}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fav{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);animation:rise .3s var(--ease) both}
+.fav b{font-size:16px}.fav small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.fav .go{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.chips .edit{border-style:dashed;font-weight:700}
+.mmbox{position:relative;margin:0 calc(-1*max(4vw,14px));overflow:hidden}
+.mfit{z-index:5;position:absolute;top:6px;right:max(4vw,14px);font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 12px;border:0;background:none;color:var(--mute);cursor:pointer}
+.minfo{z-index:3000;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);position:absolute;left:max(4vw,14px);right:max(4vw,14px);bottom:12px;background:var(--bg);border:1.5px solid var(--ink);border-radius:16px;padding:12px 14px;display:grid;gap:6px;animation:infopop .38s cubic-bezier(.3,1.5,.5,1)}
+.minfo[hidden]{display:none}
+@keyframes infopop{from{transform:translateY(16px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.minfo .ih{display:flex;align-items:center;gap:8px}.minfo .ih b{font-size:19px}.minfo .ih .x{width:36px;height:36px;font-size:18px;margin-left:auto}
+.trk{display:inline-flex;border:1px solid var(--line,#ccc);border-radius:6px;overflow:hidden}.trk button{font:inherit;font-size:12px;padding:2px 10px;border:0;background:transparent;color:var(--mute);cursor:pointer}.trk button.on{background:var(--ink,#111);color:var(--bg,#fff)}
+.minfo .ir{display:flex;justify-content:space-between;gap:10px;font-size:14px}.minfo .ir span:first-child{color:var(--mute)}
+.mb circle{transition:fill .3s,stroke .3s}.mb text{transition:fill .3s}
+.mb.sel circle{stroke:var(--ink);stroke-width:3}
+#mind{background:radial-gradient(ellipse 70% 55% at 50% 48%,color-mix(in srgb,var(--ink) 9%,var(--bg)) 0%,var(--bg) 72%);position:relative;display:block;width:100%;height:min(64vh,620px);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden}
+#mind canvas{position:absolute;inset:0;display:block}#mind canvas.m3bg{transition:filter .45s var(--ease)}#mind canvas.m3fg{pointer-events:none}
+.ml3.bl{display:none}
+#mlabels{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.ml3{position:absolute;left:0;top:0;white-space:nowrap;font:600 12.5px/1.15 "Noto Sans KR",system-ui,sans-serif;letter-spacing:-.01em;color:var(--ink);padding:3px 0;-webkit-font-smoothing:antialiased;transition:opacity .25s}
+.ml3.grp{font-size:12.5px;font-weight:700}
+.ml3.leaf,.ml3.grp{text-align:center}
+.ml3 em{display:block;text-align:center;font-style:normal;font-size:10.5px;font-weight:600;color:var(--mute);margin-top:2px}.ml3 em b{font-weight:900;color:var(--ink)}.ml3 em b.mk-no{text-decoration:line-through}
+.ml3 small{display:block;text-align:center;font-size:11px;font-weight:600;color:var(--mute);margin-top:2px;font-variant-numeric:tabular-nums}.ml3.sel small{color:var(--ink)}
+.ml3.root{text-align:center}.ml3.root b{display:block;font-size:13px}.ml3.root small{display:block;font-size:10px;opacity:.75;font-weight:500}
+.ml3.sel{font-weight:900;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+
+.pop{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:pop .45s var(--ease) forwards}@keyframes pop{to{transform:scale(1)}}
+.bnc{transform-box:fill-box;transform-origin:center;animation:bnc .7s cubic-bezier(.22,1,.36,1) both}
+@keyframes bnc{0%{transform:translate(var(--dx),var(--dy)) scale(.1);opacity:0}20%{opacity:1}55%{transform:translate(0,0) scale(1.16)}80%{transform:scale(.97)}100%{transform:none}}
+.mb,.mp{cursor:grab}.mc0{cursor:pointer}.mb{transition:opacity .35s}
+.mn{transition:transform .5s var(--ease),opacity .35s;cursor:pointer}.mn.off{pointer-events:none}
+.mln{stroke:var(--edge);stroke-width:1.5;fill:none}
+.mbr{fill:none;stroke:var(--ink);stroke-linecap:round}
+.mgrow{stroke-dasharray:var(--l);stroke-dashoffset:var(--l);animation:draw .7s var(--ease) forwards}
+.mfade{opacity:0;animation:fade .4s var(--ease) forwards}
+.mg,.ml,.mroot{cursor:pointer}
+.mg rect{fill:var(--ink)}.mg text{fill:var(--bg);font-weight:900}
+.ml text{fill:var(--ink);font-weight:500;paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.ml.done text{font-weight:900}
+.mroot ellipse{fill:var(--bg);stroke:var(--ink);stroke-width:3}
+.mroot text{fill:var(--ink)}
+.sjrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;animation:rise .3s var(--ease) both}
+.sjrow b{font-size:16px}.sjbar{grid-column:1/-1;height:6px;background:var(--card)}.sjbar i{display:block;height:100%;background:var(--ink);transition:width .5s var(--ease)}
+.sjrow .who{grid-column:1/-1;font-size:12px;color:var(--mute)}
+.ok{font-size:12px;font-weight:900;padding:2px 8px;background:var(--ink);color:var(--bg);border-radius:2px;white-space:nowrap}.no{font-size:12px;font-weight:700;padding:2px 8px;background:var(--card);color:var(--mute);border-radius:2px;white-space:nowrap}
+.uni{background:var(--card);border-radius:2px;padding:12px 14px;display:grid;gap:6px;animation:rise .35s var(--ease) both}
+.uni h3{margin:0;font-size:16px;display:flex;justify-content:space-between;gap:8px}.uni h3 small{font-weight:400;color:var(--mute);font-size:12px}
+.uni .ln{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;font-size:14px}.uni .ln span:first-child{color:var(--mute)}
+.chipx{display:inline-block;padding:1px 7px;margin:1px 2px 1px 0;background:var(--bg);font-size:13px;border-radius:2px}.chipx.done{background:var(--ink);color:var(--bg)}
+.mock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mock label{display:grid;gap:2px;font-size:12px;color:var(--mute)}.mock select{height:40px;font-size:15px}
+.pane{display:grid;gap:10px;animation:rise .3s var(--ease)}.pane[hidden]{display:none}
+.req{display:grid;gap:8px;animation:rise .35s var(--ease)}
+.req h3{margin:0;font-size:17px}
+.rq{background:var(--card);border-radius:12px;padding:10px 12px;transition:background .25s}
+.rq.on{outline:2px solid var(--ink)}
+.rq .rh{display:flex;align-items:center;gap:8px}.rq .rh .n{margin-left:auto;font-weight:700}
+.rq p{margin:4px 0 0;font-size:14px}.rq .mn{color:var(--mute);font-size:13px}
+.del{all:unset;cursor:pointer;width:36px;height:36px;text-align:center;border-radius:8px;color:var(--mute);font-size:18px}
+.del:hover{background:var(--card)}
+.fig{position:relative;height:220px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw .9s var(--ease) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.sc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sc>div{background:var(--card);border-radius:14px;padding:12px;animation:rise .4s var(--ease) both}
+.sc>div:nth-child(2){animation-delay:.06s}.sc>div:nth-child(3){animation-delay:.12s}
+.sc h3{margin:0;font-size:14px;color:var(--mute);font-weight:500}
+.sc .v{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.sc ul{list-style:none;padding:0;margin:8px 0 0;font-size:14px}
+.sc li{padding:3px 0;border-top:1px solid var(--line)}
+.sc li small{color:var(--mute)}
+@media(max-width:560px){.sc{grid-template-columns:minmax(0,1fr)}}
+.scrim{position:fixed;inset:0;z-index:10;background:#0006;opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:11;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -8px 28px #0005;transform:translateY(105%);transition:transform .38s var(--ease)}
+.sheet.on{transform:none}
+.sin{max-width:760px;margin:0 auto;padding:12px max(4vw,14px) 22px;display:grid;gap:10px}
+.grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sh h2{margin:0;font-size:24px;line-height:1.15}
+.sh p{margin:0;color:var(--mute);font-size:13px}
+.x{font:inherit;font-size:22px;width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);cursor:pointer;flex:none}
+.src{font-size:11px;color:var(--mute);display:block}
+.src.real{color:var(--ink);font-weight:700}
+tr.hit td{font-weight:700}
+a.out{display:block;color:var(--ink);font-size:14px;font-weight:700;padding:4px 0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.draw{stroke-dashoffset:0}}
+
+/* 날카로운 테마: 각진 모서리, 테두리 없이 면으로만 구분 */
+:root{--r:2px}
+body{letter-spacing:-.01em}
+.top h1{letter-spacing:-.04em}
+.seg,.seg .pill,.seg button,.tabs button,.chips button,.pick button,.btn,.x,.del,.tag,.card,.sum div,.sc>div,.rq,textarea,input[type=search],input[type=number].f,select,.gb button,.minfo,.minfo .x{border-radius:var(--r)!important}
+.seg{background:var(--card);border:0;padding:3px}
+.seg .pill{box-shadow:none;background:var(--ink);top:3px;bottom:3px;left:3px}
+.seg button[aria-pressed=true]{color:var(--bg)}
+.seg.st button[aria-pressed=true] .mk{border-color:var(--bg)}
+input[type=search],input[type=number].f,select,textarea{background:var(--card);border:0}
+.big input{border:0;background:none}
+.chips button,.pick button,.gb button{border:0;background:var(--card)}
+.chips button[aria-pressed=true],.pick button[aria-pressed=true],.gb button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips .edit{border:0}
+.btn.ghost,.x{background:var(--card);border:0}
+.card,.sc>div,.rq{background:var(--card);border:0}
+.rq.on{outline:0;background:color-mix(in srgb,var(--ink) 12%,var(--card))}
+.sum div{background:var(--card)}
+.sheet{border-radius:0;box-shadow:none;border:0}
+.scrim{background:#0008}
+.grip{border-radius:0;background:var(--edge);height:3px}
+.minfo{border:0;background:color-mix(in srgb,var(--card) 78%,transparent)}
+.list li,.grow,.fav,td,th,.sc li{border-bottom:0!important;border-top:0!important}
+.list li+li,.grow+.grow,.fav+.fav{box-shadow:0 -1px 0 0 transparent}
+.list button,.grow{padding-block:12px}
+.tag{border:0!important}.tag.j2{background:var(--s3);color:var(--ink)}.tag.j3{background:var(--card);color:var(--mute)}
+.mk{border:0!important}
+.req{border:0}
+input[type=range]{accent-color:var(--ink)}
+.mfit{text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
+.mb circle{stroke:none!important}.mb.sel circle{stroke:var(--ink)!important;stroke-width:3}
+.mb.tap>g{transform-box:fill-box;transform-origin:center;animation:squish .55s cubic-bezier(.3,1.8,.5,1)}@keyframes squish{0%{transform:scale(.9)}60%{transform:scale(1.07)}100%{transform:none}}
+
+/* 태블릿 가로: 3D 가운데, 옵션은 양옆 */
+.mlab{display:none}
+@media (min-width:900px) and (orientation:landscape){
+ .wrap:has(#v-map.on){max-width:none;padding:14px 22px 0}
+ #v-map.on{display:grid;grid-template-columns:minmax(270px,21vw) minmax(0,1fr) minmax(290px,23vw);gap:22px;align-items:start}
+ #v-map .mside{height:calc(100dvh - 104px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:12px;padding:22px 20px 28px;box-sizing:border-box;border-radius:22px;background:color-mix(in srgb,var(--card) 55%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+ #v-map .mside::-webkit-scrollbar{display:none}
+ #v-map .mside>*{margin-top:0;margin-bottom:0;flex-shrink:0}
+ #v-map .mlab{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mute);margin-top:14px!important;margin-bottom:-4px!important}
+ #v-map .mlab:first-child{margin-top:0!important}
+ #v-map .ml .seg{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+ #v-map .ml .score .big input{font-size:40px}
+ #v-map .ml #gnote{font-size:12px;line-height:1.55;opacity:.8}
+ #v-map .ml .row{gap:8px}
+ #v-map .ml .row>*{min-height:44px;font-size:14px}
+ #v-map .ml .seg.st{grid-auto-flow:row;grid-template-columns:1fr 1fr;gap:2px}
+ #v-map .ml .seg.st button{font-size:13px;min-height:38px}
+ #v-map .ml .seg.st .pill{transition:transform .3s var(--ease)}
+ #v-map .ml .score{flex-direction:column;align-items:stretch;gap:10px}
+ #v-map .ml .score input[type=range]{width:100%}
+ #v-map .mr .list li{border-radius:12px;transition:background .2s}
+ #v-map .mr .list li:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+ #v-map .mr .list button{padding:10px 8px}
+ #v-map .mr .list .nm{font-size:15px}
+ #v-map .mr .list .dp{font-size:11.5px;opacity:.75}
+ #v-map .mr>.note{font-size:12px;line-height:1.6;opacity:.75;margin-top:10px!important}
+ #v-map .mmbox{margin:0;border-radius:22px;position:sticky;top:14px}
+ #v-map #mind{height:calc(100dvh - 104px)}
+ #v-map .mfit{right:14px}
+ #v-map .minfo{left:auto;right:14px;width:min(380px,calc(100% - 28px));max-height:calc(100% - 70px);overflow:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>입결 지도</h1><div class="seg" id="views" style="flex:1;max-width:380px"></div></div>
+
+  <!-- 지도 -->
+  <section class="view" id="v-map">
+   <div class="mside ml">
+    <span class="mlab">전형</span>
+    <div class="seg" id="mode" aria-label="전형"></div>
+    <span class="mlab">내 성적</span>
+    <div class="score">
+      <label class="big"><input id="gn" type="number" inputmode="decimal" aria-label="내 성적"><small id="gu">등급</small></label>
+      <input id="g" type="range" aria-label="내 성적 슬라이더">
+    </div>
+    <p class="note" id="gnote"></p>
+    <span class="mlab">학과 · 지역</span>
+    <div class="row">
+      <input id="q" type="search" placeholder="학과 검색 (예: 기계, 화공)" autocomplete="off" aria-label="학과 검색" style="flex:3 1 160px">
+      <select id="reg" aria-label="지역" style="flex:1 1 90px"></select>
+    </div>
+    <div class="chips" id="sugg"></div>
+    <div class="chips" id="favs" aria-label="관심 학과"></div>
+    <span class="mlab">판정</span>
+    <div class="seg st" id="tabs" aria-label="판정"></div>
+   </div>
+
+    <div class="mmbox"><div id="mind" role="img" aria-label="3D 대학 마인드맵"><div id="mlabels"></div></div><button class="mfit" id="mmfit" type="button">전체</button>
+      <div class="minfo" id="minfo" hidden></div></div>
+   <div class="mside mr">
+    <span class="mlab">학교 목록</span>
+    <ul class="list" id="list"></ul>
+    <p class="note">공 아래 숫자는 학교 평균 등급(고른 학과·전형의 70%컷, 정시는 백분위)이고, 그 아래는 수능최저(예: 3합7·한4)예요. 묶음에는 소속 학교 평균이 나와요. 한 손가락으로 돌리고, 두 손가락으로 확대해요. 가운데 공 → 묶음 → 학교 순서로 눌러 펼쳐요. 학교를 한 번 누르면 정보가 나와요. 원 색이 진할수록 안정이에요(검정 안정 · 진회색 적정 · 연회색 소신 · 흰색 상향). 수치는 추정 예시예요.</p>
+    <details>
+      <summary>실제 입결 붙여넣기</summary>
+      <p class="note">한 줄에 하나씩: 대학,학과,전형,50%컷,70%컷 (정시는 수능 백분위)</p>
+      <label class="note" style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="is9" checked style="width:20px;height:20px"> 교과·학종 값이 9등급제예요 (5등급제로 자동 환산)</label>
+      <textarea id="imp" placeholder="부산대,기계공학부,교과,2.1,2.3"></textarea>
+      <div class="row" style="margin-top:6px"><button class="btn" id="apply" type="button">적용</button><button class="btn ghost" id="reset" type="button">입력값 지우기</button></div>
+      <p class="note" id="impmsg"></p>
+    </details>
+   </div>
+  </section>
+
+  <!-- 성적 입력 -->
+  <section class="view" id="v-grade">
+    <div class="card" style="display:grid;gap:8px"><b>수능 최저 확인용 모의고사 등급</b>
+      <div class="seg" id="trkseg" aria-label="계열"></div>
+      <div class="mock" id="mock"></div>
+      <p class="note">2028학년도 시행계획의 수시 수능최저로 계산해요. 계열(인문·자연)에 따라 기준이 달라요. 탐구는 통합사회·통합과학 중 좋은 등급 1개로 계산하고, 성균관대·중앙대·한양대(학종)처럼 사회·과학을 따로 세는 곳은 따로 계산해요.</p></div>
+    <div class="seg" id="semseg" aria-label="학기"></div>
+    <div class="sum" id="sum"></div>
+    <div id="grows"></div>
+    <h2 class="h">과목 추가</h2>
+    <input id="sq" type="search" placeholder="과목 검색 (예: 미적분, 물리)" autocomplete="off" aria-label="과목 검색">
+    <div class="chips" id="cats"></div>
+    <div class="pick" id="subs"></div>
+    <p class="note">숫자 버튼을 누르면 바로 저장돼요. 같은 숫자를 다시 누르면 지워져요. 22개정 과목 중 석차등급(5등급)이 나오는 과목만 있어요.</p>
+  </section>
+
+
+
+  <!-- 과목 추천 -->
+  <section class="view" id="v-subj">
+    <div class="chips" id="sj-major" aria-label="학과 계열"></div>
+    <div id="sj-body"></div>
+  </section>
+
+  <!-- 추이 분석 -->
+  <section class="view" id="v-trend">
+    <div id="tr"></div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" aria-live="polite"><div class="sin" id="sin"></div></div>
+<div class="sheet" id="fsheet" role="dialog" aria-label="관심 학과"><div class="sin">
+  <div class="grip"></div>
+  <div class="sh"><div><h2>관심 학과</h2><p>추가한 학과는 지도 위 칩으로 바로 볼 수 있어요</p></div><button class="x" id="fcls" type="button" aria-label="닫기">×</button></div>
+  <div id="flist"></div>
+  <input id="fq" type="search" placeholder="학과 검색 또는 직접 입력" autocomplete="off" aria-label="관심 학과 검색">
+  <div class="pick" id="fres"></div>
+  <p class="note">목록에 없는 학과는 직접 입력해서 추가할 수 있어요. 입결이나 모집요강에 같은 이름이 있는 학교만 판정돼요.</p>
+</div></div>
+
+<script src="three.min.js"></script>
+<script>
+{
+// 이름,경도,위도,기준등급(9등급),유형,의대,구분
+const RAW="서울대,126.95,37.46,1.15,g,1|연세대,126.94,37.565,1.4,g,1|고려대,127.03,37.59,1.4,g,1|성균관대,126.995,37.588,1.6,g,1|한양대,127.045,37.557,1.65,g,1|서강대,126.94,37.551,1.7,g|중앙대,126.957,37.505,1.9,g,1|경희대,127.052,37.597,2,g,1|한국외대,127.059,37.6,2.1,g|서울시립대,127.058,37.584,2,g|이화여대,126.947,37.562,2,g,1|건국대,127.077,37.541,2.3,g,1|동국대,127,37.558,2.3,g,1|홍익대,126.925,37.551,2.4,g|숙명여대,126.965,37.546,2.4,g|국민대,126.996,37.611,2.6,g|숭실대,126.957,37.496,2.6,g|세종대,127.073,37.55,2.7,g|광운대,127.059,37.62,2.7,g|명지대,126.937,37.58,3,g|서울과기대,127.077,37.632,2.6,t|서울교대,127.015,37.49,1.9,e|성신여대,127.022,37.591,2.9,g|동덕여대,127.042,37.606,3.2,g|덕성여대,127.017,37.651,3.1,g|서울여대,127.09,37.628,3,g|삼육대,127.106,37.643,3.3,g|상명대,126.955,37.602,3,g|서경대,127.013,37.615,3.6,g|한성대,127.01,37.582,3.3,g|한국체대,127.13,37.52,3.5,s|총신대,126.98,37.487,4.2,h|추계예대,126.96,37.565,4.5,a|감리교신학대,126.965,37.567,5,h|장로회신학대,127.105,37.55,4.8,h|서울기독대,126.93,37.6,5.5,h|서울한영대,126.86,37.495,5.8,h|성공회대,126.825,37.488,3.8,g|한국성서대,127.065,37.648,5,h|KC대,126.84,37.55,5.5,h";
+const JG="부산대,129.08,35.23,2.7,g,1,부산|경북대,128.61,35.89,2.9,g,1,대구|전남대,126.91,35.176,3.2,g,1,광주|충남대,127.345,36.37,3.1,g,1,대전|전북대,127.13,35.846,3.2,g,1,전주|충북대,127.455,36.63,3.2,g,1,청주|강원대,127.74,37.87,3.4,g,1,춘천|경상국립대,128.1,35.15,3.6,g,1,진주|제주대,126.56,33.455,3.8,g,1,제주";
+const U=[];
+for(const s of RAW.split("|")){const p=s.split(",");U.push({n:p[0],x:+p[1],y:+p[2],t:+p[3],k:p[4],med:p[5]==="1",grp:"서울",city:"서울"})}
+for(const s of JG.split("|")){const p=s.split(",");U.push({n:p[0],x:+p[1],y:+p[2],t:+p[3],k:p[4],med:p[5]==="1",grp:"거점국립대",city:p[6]})}
+const MORE="인하대,126.655,37.45,2.6,g,1,수도권,인천|아주대,127.044,37.28,2.6,g,1,수도권,수원|가천대,127.127,37.45,2.9,g,1,수도권,성남|가톨릭대,126.8,37.486,2.8,g,1,수도권,부천|단국대,127.126,37.32,2.8,g,1,수도권,용인|인천대,126.633,37.375,3,g,0,수도권,인천|한국항공대,126.86,37.6,2.8,t,0,수도권,고양|경기대,127.035,37.3,3.4,g,0,수도권,수원|포항공대,129.32,36.01,1.3,t,0,지역 대학,포항|울산대,129.255,35.545,3.8,g,1,지역 대학,울산|한동대,129.39,36.1,3.4,g,0,지역 대학,포항|한국기술교육대,127.28,36.76,3.1,t,0,지역 대학,천안|부경대,129.105,35.135,3.5,g,0,지역 대학,부산|영남대,128.755,35.83,3.7,g,1,지역 대학,경산|계명대,128.49,35.855,4,g,1,지역 대학,대구|동아대,128.97,35.115,4,g,1,지역 대학,부산|KAIST,127.36,36.37,1.2,k,0,과학기술원,대전|UNIST,129.19,35.57,1.5,k,0,과학기술원,울산|GIST,126.84,35.23,1.6,k,0,과학기술원,광주|DGIST,128.46,35.70,1.7,k,0,과학기술원,대구";
+for(const s of MORE.split("|")){const p=s.split(",");U.push({n:p[0],x:+p[1],y:+p[2],t:+p[3],k:p[4],med:p[5]==="1",grp:p[6],city:p[7]})}
+
+// 등급 환산
+const P9=[0,4,11,23,40,60,77,89,96,100],P5=[0,10,34,66,90,100];
+const pctOf=v=>{v=Math.min(9,Math.max(1,v));const i=Math.min(8,Math.floor(v)-1);return P9[i]+(P9[i+1]-P9[i])*(v-1-i)};
+const to5=v=>{const p=pctOf(v);let j=0;while(j<4&&p>P5[j+1])j++;return 1+j+(p-P5[j])/(P5[j+1]-P5[j])};
+const r2=v=>Math.round(v*100)/100,r1=v=>Math.round(v*10)/10,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+const D={med:["의예과",0],nur:["간호학과",-.4],cs:["컴퓨터공학과",-.15],ee:["전자공학과",-.05],me:["기계공학과",0],ce:["화학공학과",-.05],mse:["신소재공학과",.05],arch:["건축학과",0],bio:["생명과학과",.1],math:["수학과",.15],phy:["물리학과",.25],chem:["화학과",.2],biz:["경영학과",-.1],eco:["경제학과",0],psy:["심리학과",-.1],sw:["사회복지학과",.3],kor:["국어국문학과",.2],eng:["영어영문학과",.15],edu:["초등교육과",0],theo:["신학과",0],art:["예술계열(실기)",0],pe:["체육학과",0],kun:["무학과(자연·공학 통합)",-.1]};
+const BY={g:["nur","cs","ee","me","ce","mse","arch","bio","math","phy","chem","biz","eco","psy","sw","kor","eng"],t:["cs","ee","me","ce","mse"],e:["edu"],h:["theo","sw"],a:["art"],s:["pe"],k:["kun"]};
+const MODES=["교과","학종","정시"];
+let OV={};try{OV=JSON.parse(localStorage.getItem("ipgyeol_ov")||"{}")}catch(e){}
+
+function est(c9,mode){
+  if(mode==="정시"){const p50=100-pctOf(c9)*.9;return[r1(p50),r1(p50-(.4+.25*(100-p50)/5))]}
+  let a=c9;if(mode==="학종")a=Math.min(9,a+.3+.15*a);
+  const b=Math.min(9,a+.1+.06*a);return[r2(to5(a)),r2(to5(b)),r2(a),r2(b)]}
+function depts(u,mode){if(u.k==="k"&&mode!=="학종")return[];const L=(u.med?["med"]:[]).concat(BY[u.k]);
+  const out=L.map(id=>{const [nm,o]=D[id];const c9=id==="med"?1+(u.t-1)*.08:clamp(u.t+o,1,8);
+    const k=u.n+"|"+nm+"|"+mode;return OV[k]?{nm,c:OV[k],real:1}:{nm,c:est(c9,mode)}});
+  for(const k in OV){const [un,dn,m]=k.split("|");if(un===u.n&&m===mode&&!out.some(d=>d.nm===dn))out.push({nm:dn,c:OV[k],real:1})}
+  return out}
+const allNames=()=>{const s=new Set(Object.values(D).map(d=>d[0]));for(const k in OV)s.add(k.split("|")[1]);return[...s]};
+
+
+// 2027학년도 모집요강 (사용자가 보낸 대학별 요강·시행계획에서 정리)
+// rows: [유형, 전형명, 인원, 전형방법, 수능최저]
+const REQ={
+"서울대":{src:"2027 수시모집 안내(2026.5)·정시모집 안내(2026.8)",url:"https://admission.snu.ac.kr",rows:[
+ ["학종","지역균형(학교장 추천)","523","1단계 서류 100 (3배수) → 2단계 1단계 70 + 면접 30","국·수·영·탐 중 3개 등급 합 7 이내",{n:3,sum:7,from:"국수영탐"}],
+ ["학종","일반","1,529","1단계 서류 100 (2배수) → 2단계 1단계 100 + 면접·구술고사 100","없음",false],
+ ["정시","지역균형(나군)","153","수능 60 + 교과평가 40","없음 (응시영역 기준만)"],
+ ["정시","일반(나군)","1,221","1단계 수능 100 (2배수) → 2단계 수능 80 + 교과평가 20","없음 (응시영역 기준만)"]],
+ dept:[["기계공학부","수시 지균 16 · 일반 54 · 기균 6 / 정시 일반 32","핵심 권장: 물리학Ⅱ, 미적분, 기하 · 권장: 확률과 통계"],
+  ["화학생물공학부","수시 지균 15 · 일반 47 · 기균 5 / 정시 일반 31","핵심 권장: 미적분 · 권장: 확률과 통계 또는 물리학Ⅰ 또는 화학Ⅰ"]],
+ note:"교과전형이 없어요. 정시 지역균형 공대는 광역으로 뽑아요."},
+"연세대":{src:"2027 입학전형 시행계획(2026.5.31 수정 반영)",url:"https://admission.yonsei.ac.kr",rows:[
+ ["교과","추천형(학교당 10명)","512","교과 100 (일괄)","자연: 국·수·탐 중 2개 합 5 이내(수학 포함), 영어 3, 한국사 4",{n:2,sum:5,from:"국수탐",must:"수",eng:3,hist:4}],
+ ["학종","활동우수형","766","1단계 서류 100 (4배수) → 2단계 서류 60 + 면접 40","추천형과 같음",{n:2,sum:5,from:"국수탐",must:"수",eng:3,hist:4}],
+ ["논술","논술","288","논술 100 (일괄)","없음",false],
+ ["정시","일반(가군)","1,363","수능 950 + 교과 50 (일괄)","없음"]],
+ dept:[["기계공학부","수시 67 (추천 18 · 활동우수 23 · 기균 8 · 논술 18) / 정시 36",""],
+  ["화공생명공학부","수시 48 (추천 13 · 활동우수 17 · 기균 6 · 논술 12) / 정시 22",""]],
+ note:"수시·정시 요강 PDF는 이미지로 되어 있어서 시행계획 기준으로 정리했어요. 인원에 계약학과가 포함된 경우가 있어요."},
+"고려대":{src:"2027 수시모집요강(2026.9.8)·정시모집요강(2026.9)",url:"https://oku.korea.ac.kr",rows:[
+ ["교과","학교추천","650","교과 90 + 서류 10 (일괄)","국·수·영·탐 중 3개 합 7 이내 + 한국사 4",{n:3,sum:7,from:"국수영탐",hist:4}],
+ ["학종","학업우수","903","서류 100 (일괄)","국·수·영·탐 4개 합 8 이내 + 한국사 4",{n:4,sum:8,from:"국수영탐",hist:4}],
+ ["학종","계열적합","523","1단계 서류 100 (5배수) → 2단계 1단계 60 + 면접 40","없음",false],
+ ["논술","논술","351","논술 100 (일괄)","국·수·영·탐 4개 합 8 이내 + 한국사 4",{n:4,sum:8,from:"국수영탐",hist:4}],
+ ["정시","일반(가군)","1,030","수능 100","없음"],
+ ["정시","교과우수(가군)","595","수능 80 + 학생부 20","없음"]],
+ dept:[["기계공학부","수시 82 (학교추천 21 · 학업우수 25 · 계열적합 15 · 논술 13) / 정시 일반 27 · 교과우수 19",""],
+  ["화공생명공학과","수시 51 (학교추천 14 · 학업우수 15 · 계열적합 5 · 논술 13) / 정시 일반 17 · 교과우수 12",""]],
+ note:"의학과는 수능 최저가 따로 있어요."},
+"성균관대":{src:"2027 수시 모집요강(2026.5)·정시 모집요강(2026.9)",url:"https://admission.skku.edu",rows:[
+ ["교과","추천인재(당해 졸업생)","419","학생부 100","공학계열 3개 합 7 이내 (전자전기·컴공 등 3개 합 6)",{n:3,sum:7,from:"국수영탐"}],
+ ["학종","융합인재","329","학생부 100 (일괄)","국·수·영·탐 중 3개 합 6 이내",{n:3,sum:6,from:"국수영탐"}],
+ ["학종","탐구인재","589","학생부 100 (일괄)","없음",false],
+ ["학종","성균인재·과학인재(면접형)","351","1단계 학생부 100 → 2단계 70 + 면접 30","없음",false],
+ ["논술","언어형·수리형","376","논술 100","공학계열 3개 합 6 이내",{n:3,sum:6,from:"국수영탐"}],
+ ["정시","일반(가·나·다군)","1,463","수능 100","없음"]],
+ dept:[["공학계열(기계·화공 포함 광역)","수시 240 (융합 64 · 탐구 40 · 기균 7 · 과학인재 25 · 추천 54 · 논술 50) / 정시 나군 272","화학공학부, 기계공학부 등은 입학 후 공학계열 안에서 선택"]],
+ note:"기계·화공은 '공학계열' 광역으로 뽑아요."}};
+// ── 2028학년도 수시 수능최저 (각 대학 2028 대입전형 시행계획, 2026.4 공표본)
+// 행: [유형, 전형명, 인문 기준, 자연 기준, 메모]  기준: false=없음, null=확인 못함
+// 규칙: n개 합 sum / each=각 영역 등급 / must=모두 포함 / any=이 중 1개 포함 / from: 탐=사·과 중 좋은 1개, 사·과 따로, 한=한국사도 영역
+const MU="https://cdn013.negagea.net/dgsmidc/omr/seoul/web/univ_info2026/";
+const mu=n=>MU+encodeURIComponent(n)+"/"+encodeURIComponent(n)+"_2028학년도_대학입학전형계획.pdf";
+const r_=(n,sum,o={})=>Object.assign({n,sum,from:"국수영탐"},o);
+const NO=false;
+const MIN28={
+"서울대":{src:"서울대 2028 입학전형 주요사항",url:"https://admission.snu.ac.kr",rows:[["학종","지역균형",NO,NO,"2028부터 최저 폐지"],["학종","일반",NO,NO]]},
+"연세대":{src:"연세대 2028 입학전형 시행계획(2026.4)",url:"https://www2.yonsei.ac.kr/entrance/plan/2028_plan.pdf",rows:[
+ ["교과","추천형",r_(2,4,{any:"국수",eng:3,hist:4}),r_(2,5,{must:"수",eng:3,hist:4}),"의·치·약 1등급 2개(수학 포함)"],
+ ["학종","종합인재형",r_(2,4,{any:"국수",eng:3,hist:4}),r_(2,5,{must:"수",eng:3,hist:4})],
+ ["학종","탐구인재형",NO,NO],
+ ["논술","논술",r_(3,6,{must:"국수",eng:3,hist:4}),r_(3,6,{must:"국수",eng:3,hist:4}),"2028부터 논술 최저 신설"]]},
+"고려대":{src:"고려대 2028 입학전형 시행계획(2026.4)",url:mu("고려대학교"),rows:[
+ ["교과","학교추천",NO,NO,"의학과만 4합5"],["학종","학업우수",r_(4,9,{hist:4}),r_(4,9,{hist:4})],["학종","계열적합",NO,NO],["논술","논술",r_(4,8,{hist:4}),r_(4,8,{hist:4})]]},
+"성균관대":{src:"성균관대 2028 입학전형 시행계획",url:mu("성균관대학교"),rows:[
+ ["교과","추천인재",r_(3,7,{from:"국수영사과"}),r_(3,7,{from:"국수영사과"}),"전자전기·컴공·반도체융합 등은 3합6"],
+ ["학종","융합인재",r_(3,6,{from:"국수영사과"}),r_(3,6,{from:"국수영사과"})],["학종","탐구인재·성균인재·과학인재",NO,NO],
+ ["논술","논술(언어형·수리형)",r_(3,6,{from:"국수영사과"}),r_(3,6,{from:"국수영사과",must:"수"}),"전자전기·컴공 등은 3합5"]]},
+"한양대":{src:"한양대 2028 입학전형 시행계획",url:mu("한양대학교"),rows:[
+ ["교과","추천형",r_(3,0,{each:3}),r_(3,0,{each:3,must:"수"})],
+ ["학종","학업형",r_(3,7,{from:"국수영사과"}),r_(3,7,{from:"국수영사과",must:"수"})],["학종","면접형",NO,NO],
+ ["논술","논술",r_(3,7),r_(3,7)]]},
+"서강대":{src:"서강대 2028 입학전형 시행계획",url:mu("서강대학교"),rows:[
+ ["교과","지역균형",r_(3,0,{each:3,hist:4}),r_(3,0,{each:3,hist:4})],["학종","일반Ⅰ",NO,NO],["학종","일반Ⅱ",r_(3,7,{hist:4}),r_(3,7,{hist:4})],["논술","논술",r_(3,7,{hist:4}),r_(3,7,{hist:4})]]},
+"중앙대":{src:"중앙대 2028 입학전형 시행계획",url:mu("중앙대학교"),rows:[
+ ["교과","지역균형",r_(3,7,{from:"국수영사과",hist:4}),r_(3,7,{from:"국수영사과",hist:4}),"인문·사회·경영경제는 과탐 1·2등급을 1등급으로"],
+ ["학종","Up(최저 있는 학종)",r_(3,6,{from:"국수영사과",hist:4}),r_(3,6,{from:"국수영사과",hist:4})],["학종","Core·All",NO,NO],
+ ["논술","논술",r_(3,6,{from:"국수영사과",hist:4}),r_(3,6,{from:"국수영사과",hist:4})]]},
+"경희대":{src:"경희대 2028 대학입학전형계획 주요사항",url:"https://iphak.khu.ac.kr",rows:[
+ ["교과","지역균형",r_(2,5,{hist:5}),r_(2,5,{hist:5})],["학종","네오르네상스(서류형)",r_(2,5,{hist:5}),r_(2,5,{hist:5})],["학종","네오르네상스(면접형)",NO,NO],["논술","논술우수자",r_(2,5,{hist:5}),r_(2,5,{hist:5})]]},
+"한국외대":{src:"한국외대 2028 입학전형 시행계획",url:mu("한국외국어대학교"),rows:[
+ ["교과","학교장추천",r_(2,5),r_(2,6),"인문대·글로벌캠퍼스 인문은 2합6"],["학종","서류형",r_(2,6),r_(2,7),"인문대·글로벌캠퍼스 인문은 2합7"],["학종","면접형·SW인재",NO,NO],["논술","논술",r_(2,5),r_(2,6),"인문대는 2합6"]]},
+"서울시립대":{src:"서울시립대 2028 입학전형 시행계획",url:mu("서울시립대학교"),rows:[
+ ["교과","지역균형선발",r_(3,7,{hist:4}),r_(3,7,{hist:4})],["학종","학생부종합",NO,NO],["논술","논술",r_(3,7,{hist:4}),r_(3,7,{hist:4}),"2028부터 논술 최저 신설"]]},
+"이화여대":{src:"이화여대 2028 시행계획(언론 보도 정리, 원문 PDF는 이미지라 직접 확인 못함)",url:"https://admission.ewha.ac.kr",rows:[
+ ["교과","고교추천",r_(3,7),r_(3,7),"스크랜튼 3합5"],["학종","미래인재(서류형)",r_(3,7),r_(3,7)],["학종","미래인재(면접형)",NO,NO],["논술","논술",r_(3,7),r_(3,7)]]},
+"건국대":{src:"건국대 2028 입학전형 시행계획",url:mu("건국대학교"),rows:[
+ ["교과","KU지역균형",r_(3,8,{from:"국수영탐한"}),r_(3,8,{from:"국수영탐한"})],["학종","KU자기추천",NO,NO],["논술","KU논술",r_(3,8,{from:"국수영탐한"}),r_(3,8,{from:"국수영탐한"})]]},
+"동국대":{src:"동국대 2028 입학전형 시행계획",url:mu("동국대학교"),rows:[
+ ["교과","학교장추천인재",NO,NO],["학종","Do Dream",NO,NO],["논술","논술",null,null,"최저 있음(완화). 원문 표가 깨져 숫자 확인 못함"]]},
+"홍익대":{src:"홍익대(서울) 2028 입학전형 시행계획",url:mu("홍익대학교(서울)"),rows:[
+ ["교과","학교장추천자",r_(2,5,{hist:4}),r_(2,5,{hist:4})],["학종","학교생활우수자(서류형)",r_(2,5,{hist:4}),r_(2,5,{hist:4})],["학종","학교생활우수자(면접형)",NO,NO],["논술","논술",r_(2,5,{hist:4}),r_(2,5,{hist:4})]]},
+"숙명여대":{src:"숙명여대 2028 입학전형 시행계획",url:mu("숙명여자대학교"),rows:[
+ ["교과","지역균형선발",NO,NO,"약학부만 3합5"],["학종","숙명인재(면접형)",NO,NO],["논술","논술우수자",r_(2,5),r_(2,5)]]},
+"국민대":{src:"국민대 2028 입학전형 시행계획",url:mu("국민대학교"),rows:[
+ ["교과","교과우수자(학교장추천)",r_(2,6),r_(2,6),"자연 기준은 원문 표가 불명확해 인문과 같게 넣음"],["학종","국민프런티어",NO,NO],["논술","논술",r_(2,6),r_(2,6)]]},
+"숭실대":{src:"숭실대 2028 입학전형 시행계획",url:mu("숭실대학교"),rows:[
+ ["교과","교과우수자",r_(2,6),r_(2,6)],["학종","SSU미래인재",NO,NO],["논술","논술우수자",r_(2,6),r_(2,6)]]},
+"세종대":{src:"세종대 2028 입학전형 시행계획",url:mu("세종대학교"),rows:[
+ ["교과","지역균형",r_(2,5),r_(2,5)],["학종","세종인재",NO,NO],["논술","논술우수자",r_(2,5),r_(2,5)]]},
+"광운대":{src:"광운대 2028 입학전형 시행계획",url:mu("광운대학교"),rows:[
+ ["교과","지역균형",r_(2,6),r_(2,6),"상세표에는 자율전공학부만 대상으로 적혀 있음"],["학종","광운참빛인재",NO,NO],["논술","논술우수자",NO,NO]]},
+"명지대":{src:"명지대 2028 입학전형 시행계획",url:mu("명지대학교"),rows:[
+ ["교과","학교장추천",r_(2,6),r_(2,7)],["학종","명지인재서류",r_(2,6),r_(2,7)],["학종","명지인재면접",NO,NO]]},
+"서울과기대":{src:"서울과기대 2028 입학전형 시행계획",url:mu("서울과학기술대학교"),rows:[
+ ["교과","고교추천",r_(2,6),r_(2,6)],["학종","서울텍인재",NO,NO],["논술","논술",NO,NO]]},
+"성신여대":{src:"성신여대 2028 입학전형 시행계획",url:mu("성신여자대학교"),rows:[
+ ["교과","지역균형Ⅰ·Ⅱ",r_(2,7),r_(2,7)],["학종","자기주도인재",NO,NO],["논술","논술우수자",r_(2,7),r_(2,7)]]},
+"동덕여대":{src:"동덕여대 2028 입학전형 시행계획",url:mu("동덕여자대학교"),rows:[
+ ["교과","학생부교과우수자",r_(2,7),r_(2,7)],["학종","동덕창의리더",NO,NO,"약학과만 3합5"],["논술","논술우수자",r_(2,7),r_(2,7)]]},
+"덕성여대":{src:"덕성여대 2028 입학전형 시행계획",url:mu("덕성여자대학교"),rows:[
+ ["교과","고교추천",r_(2,7),r_(2,7)],["학종","덕성인재Ⅰ·Ⅱ",NO,NO,"약학과만 따로 있음"],["논술","논술",r_(2,7),r_(2,7)]]},
+"서울여대":{src:"서울여대 2028 입학전형 시행계획",url:mu("서울여자대학교"),rows:[
+ ["교과","교과우수자",r_(2,7),r_(2,7)],["학종","바롬인재",NO,NO],["논술","논술우수자",NO,NO]]},
+"삼육대":{src:"삼육대 2028 입학전형 시행계획",url:mu("삼육대학교"),rows:[
+ ["교과","학교장추천",r_(2,7),r_(2,7),"간호·물리치료 2합6, 약학 3합5"],["학종","세움인재",NO,NO],["논술","논술우수자",r_(1,3),r_(1,3)]]},
+"상명대":{src:"상명대 2028 입학전형 시행계획",url:mu("상명대학교"),rows:[
+ ["교과","고교추천",NO,NO],["학종","상명인재",NO,NO],["논술","논술",NO,NO]]},
+"서경대":{src:"서경대 2028 입학전형 시행계획",url:mu("서경대학교"),rows:[
+ ["교과","교과우수자",r_(2,8),r_(2,8),"미래융합학부·자유전공학부만 적용"],["학종","미래인재",NO,NO],["논술","논술우수자",NO,NO]]},
+"한성대":{src:"한성대 2028 입학전형 시행계획",url:mu("한성대학교"),rows:[
+ ["교과","교과우수",r_(2,7),r_(2,8)],["교과","지역균형",NO,NO],["학종","한성인재",NO,NO],["논술","논술",NO,NO]]},
+"총신대":{src:"총신대 2028 입학전형 시행계획",url:mu("총신대학교"),rows:[["교과","교과우수자",NO,NO],["학종","코람데오인재",NO,NO]]},
+"성공회대":{src:"성공회대 2028 입학전형 시행계획",url:mu("성공회대학교"),rows:[["교과","교과성적",NO,NO],["학종","열린인재",NO,NO]]},
+"한국성서대":{src:"한국성서대 2028 입학전형 시행계획",url:mu("한국성서대학교"),rows:[["교과","일반학생",NO,NO,"간호학과만 2합7"]]},
+"부산대":{src:"부산대 2028 대학입학전형 기본계획",url:mu("부산대학교"),rows:[
+ ["교과","교과우수·교과지역",r_(2,5),r_(2,5,{must:"수"}),"경영 3합7, 생명자원과학대 2합6"],["학종","서류",r_(2,6),r_(2,6,{must:"수"})],["학종","면접",NO,NO],["논술","논술",NO,NO,"2028부터 논술 폐지"]]},
+"경북대":{src:"경북대 2028 입학전형 시행계획",url:mu("경북대학교"),rows:[
+ ["교과","교과우수자·지역인재",null,r_(2,6,{must:"수"}),"인문 숫자는 원문 표가 불명확. 자연은 공대 기준(IT대 2합5)"],["학종","일반학생",null,r_(2,7,{must:"수"}),"교과 기준보다 1등급 완화"],["학종","지역인재",NO,NO],["논술","논술(AAT)",null,r_(2,6,{must:"수"}),"교과와 같은 기준"]]},
+"전남대":{src:"전남대 2028 입학전형 시행계획",url:mu("전남대학교"),rows:[
+ ["교과","일반",r_(2,7),r_(2,7)],["교과","지역인재",r_(2,8),r_(2,8),"원문 표 배열로 추정"],["학종","고교생활우수자",NO,NO]]},
+"충남대":{src:"충남대 2028 입학전형 시행계획",url:mu("충남대학교"),rows:[
+ ["교과","일반·지역인재",r_(2,6),r_(2,6,{must:"수"}),"자연대·농생명 등은 2합7"],["학종","학생부종합Ⅰ(서류·면접)",NO,NO,"면접형 사범대 일부만 적용"]]},
+"전북대":{src:"전북대 2028 입학전형 시행계획",url:mu("전북대학교"),rows:[
+ ["교과","일반학생·지역인재",r_(2,8),r_(2,8,{must:"수"})],["학종","큰사람·지역인재",NO,NO]]},
+"충북대":{src:"충북대 2028 입학전형 시행계획",url:mu("충북대학교"),rows:[
+ ["교과","학생부교과",r_(2,8),r_(2,8,{must:"수"}),"사범대 2합7"],["학종","학생부종합Ⅱ",r_(2,8),r_(2,8,{must:"수"})],["학종","학생부종합Ⅰ",NO,NO]]},
+"강원대":{src:"강원대 2028 입학전형 시행계획",url:mu("강원대학교"),rows:[
+ ["교과","일반",r_(2,8),r_(2,8),"사범·간호 2합6"],["교과","강원인재",r_(2,8),r_(2,8)],["학종","미래인재",NO,NO]]},
+"경상국립대":{src:"경상국립대 2028 대학입학전형 기본계획",url:mu("경상국립대학교"),rows:[
+ ["교과","일반",r_(2,10),r_(2,10),"모집단위마다 다름(미적용~2합10, 우주항공 2합5)"],["학종","일반·지역",NO,NO]]},
+"제주대":{src:"제주대 2028 입학전형 시행계획",url:mu("제주대학교"),rows:[
+ ["교과","일반학생·지역인재",r_(2,9),r_(2,10)],["학종","전체",NO,NO]]},
+"인하대":{src:"인하대 2028 입학전형 시행계획",url:mu("인하대학교"),rows:[
+ ["교과","지역균형",r_(2,6),r_(2,6)],["학종","인하미래인재",NO,NO],["논술","논술우수자",r_(2,6),r_(2,6),"2028부터 논술 최저 신설"]]},
+"아주대":{src:"아주대 2028 입학전형 시행계획",url:mu("아주대학교"),rows:[
+ ["교과","고교추천",r_(2,6),r_(2,5)],["학종","ACE(서류형)",r_(2,6),r_(2,5)],["학종","ACE(면접형)",NO,NO],["논술","논술우수자",NO,NO]]},
+"가천대":{src:"가천대 2028 입학전형 시행계획",url:mu("가천대학교"),rows:[
+ ["교과","학생부우수자",r_(2,6),r_(2,6)],["교과","지역균형",NO,NO],["학종","가천바람개비",NO,NO],["논술","논술",r_(2,6),r_(2,6),"국어·수학을 쓰면 기준 1등급 강화"]]},
+"가톨릭대":{src:"가톨릭대 2028 입학전형 시행계획",url:mu("가톨릭대학교"),rows:[
+ ["교과","지역균형",r_(2,7),r_(2,7)],["학종","잠재능력우수자",NO,NO],["논술","논술",NO,NO,"의예·약학·간호만 적용"]]},
+"단국대":{src:"단국대(죽전) 2028 입학전형 시행계획",url:mu("단국대학교(죽전)"),rows:[
+ ["교과","지역균형선발",r_(2,6),r_(2,6)],["학종","DKU인재",NO,NO],["논술","논술우수자",NO,NO]]},
+"인천대":{src:"인천대 2028 입학전형 시행계획",url:mu("인천대학교"),rows:[
+ ["교과","교과성적우수자",r_(2,7),r_(2,7),"동북아국제통상 2합6"],["학종","자기추천",NO,NO]]},
+"한국항공대":{src:"한국항공대 2028 입학전형 시행계획",url:mu("한국항공대학교"),rows:[
+ ["교과","교과성적우수자",r_(2,6),r_(2,6)],["학종","미래인재",NO,NO],["논술","논술우수자",r_(2,6),r_(2,6)]]},
+"경기대":{src:"경기대 2028 입학전형 시행계획",url:mu("경기대학교"),rows:[
+ ["교과","교과성적우수자",r_(2,7,{hist:6}),r_(2,7,{hist:6}),"영어 1·2등급은 1등급으로"],["학종","KGU학생부종합",NO,NO],["논술","논술우수자",NO,NO]]},
+"포항공대":{src:"POSTECH 2028 입학전형 시행계획(2026.3)",url:"https://adm-u.postech.ac.kr",rows:[
+ ["학종","일반전형Ⅰ",NO,NO],["학종","일반전형Ⅱ",r_(2,4,{from:"국수영과",must:"수"}),r_(2,4,{from:"국수영과",must:"수"})]]},
+"울산대":{src:"울산대 2028 대학입학전형시행계획",url:"https://iphak.ulsan.ac.kr",rows:[
+ ["교과","일반교과",r_(1,5),r_(2,10),"자연은 공대 기준. 자율전공 2합7"],["교과","지역교과",NO,NO,"자율전공학부만 2합7"],["학종","잠재역량·지역인재",NO,NO]]},
+"한국기술교육대":{src:"한국기술교육대 2028 입학전형 시행계획",url:mu("한국기술교육대학교"),rows:[
+ ["교과","일반·지역인재",r_(2,8,{must:"국"}),r_(2,8,{must:"수"})],["학종","창의인재",NO,NO],["논술","논술",NO,NO]]}
+};
+const TY={"교과":"교과","학종":"학종","논술":"교과","정시":"정시"};
+
+// ── 수능 최저 확인
+const MK=["국","수","영","탐1","탐2","한"];
+const mockReady=()=>["국","수","영","한"].every(k=>S.mock[k])&&(S.mock["탐1"]||S.mock["탐2"]);
+const AREA={국:"국",수:"수",영:"영",탐:"탐(사·과 중 1)",사:"통합사회",과:"통합과학",한:"한국사"};
+function minText(r){if(r===false)return"없음";if(r==null)return"확인 못함";
+  const t=r.from.split("").map(c=>AREA[c]).join("·");
+  const core=r.each?`${t} 중 ${r.n}개 각 ${r.each}등급`:r.n===1?`${t} 중 1개 ${r.sum}등급`:`${t} 중 ${r.n}개 합 ${r.sum}`;
+  return core+(r.must?` (${r.must.split("").join("·")} 포함)`:"")+(r.any?` (${r.any.split("").join("·")} 중 1개 포함)`:"")+(r.eng?` · 영어 ${r.eng}`:"")+(r.hist?` · 한국사 ${r.hist}`:"")}
+function meetMin(r){if(r===false)return{ok:true,txt:"최저 없음"};if(r==null)return null;if(!mockReady())return{ok:null,txt:"모의고사 등급을 넣으면 확인해요"};
+  const T=[S.mock.탐1,S.mock.탐2].filter(Boolean).map(Number);
+  const g={국:+S.mock.국,수:+S.mock.수,영:+S.mock.영,탐:Math.min(...T),사:+S.mock.탐1||9,과:+S.mock.탐2||9,한:+S.mock.한};
+  let pool=r.from.split("").map(k=>[k,g[k]]),pick=[];
+  for(const m of (r.must||"").split("").filter(Boolean)){const p=pool.find(x=>x[0]===m);if(p){pick.push(p);pool=pool.filter(x=>x!==p)}}
+  if(r.any&&!pick.some(p=>r.any.includes(p[0]))){const c=pool.filter(x=>r.any.includes(x[0])).sort((a,b)=>a[1]-b[1])[0];if(c){pick.push(c);pool=pool.filter(x=>x!==c)}}
+  pick=pick.concat(pool.sort((a,b)=>a[1]-b[1]).slice(0,Math.max(0,r.n-pick.length)));
+  let ok,why;
+  if(r.each){ok=pick.every(p=>p[1]<=r.each);why=[`${r.n}개 각 ${r.each}등급: ${pick.map(p=>p[0]+p[1]).join("·")}`]}
+  else{const sum=pick.reduce((a,p)=>a+p[1],0);ok=sum<=r.sum;why=[r.n===1?`최고 ${sum}/${r.sum}`:`${r.n}합 ${sum}/${r.sum}`]}
+  if(r.eng){ok=ok&&g.영<=r.eng;why.push(`영어 ${g.영}/${r.eng}`)}if(r.hist){ok=ok&&g.한<=r.hist;why.push(`한국사 ${g.한}/${r.hist}`)}
+  return{ok,txt:why.join(" · ")}}
+const minBadge=m=>!m?"":m.ok===null?`<span class="tag j3" style="margin:0">미확인</span>`:m.ok?`<span class="tag j0" style="margin:0">충족</span>`:`<span class="tag j2" style="margin:0">미충족</span>`;
+const TRK=()=>S.track==="인문"?2:3;
+// 지금 고른 전형·계열의 2028 최저: [유형, 전형명, , , 메모, 기준]  (학교 정보가 없으면 null)
+function minRowsFor(u){const m=MIN28[u.n];if(!m||isJ())return null;return m.rows.filter(x=>x[0]===S.mode).map(x=>[x[0],x[1],"","",x[4]||"",x[TRK()]])}
+
+// 지도 이름표용 짧은 최저 표시
+function minShort(r){if(r===false)return"없음";if(r==null)return"확인 필요";
+  const b=r.each?`${r.n}개 각${r.each}`:r.n===1?`1개 ${r.sum}`:`${r.n}합${r.sum}`;
+  return`${r.must?r.must+"포함 ":""}${b}${r.eng?"·영"+r.eng:""}${r.hist?"·한"+r.hist:""}`}
+function minTag(u){const R=minRowsFor(u);if(!R||!R.length)return"";
+  const parts=[...new Set(R.map(x=>minShort(x[5])))];const ms=R.map(x=>meetMin(x[5]));
+  const anyOk=ms.some(m=>m&&m.ok===true),unk=ms.every(m=>!m||m.ok===null);
+  const mark=unk?"":anyOk?` <b class="mk-ok">충족</b>`:` <b class="mk-no">미충족</b>`;
+  return`<em>최저 ${parts.join(" / ")}${mark}</em>`}
+function min28HTML(u){const m=MIN28[u.n];
+  if(!m)return`<div class="req"><h3>2028 수능최저 · ${S.track}</h3><p class="note">이 학교는 2028 시행계획 원문을 찾지 못해 확인하지 못했어요. 대학 입학처 공지를 확인해 주세요.</p></div>`;
+  const rows=m.rows.slice().sort((a,b)=>(b[0]===S.mode)-(a[0]===S.mode));
+  return`<div class="req"><h3>2028 수능최저 · ${S.track}</h3>
+  ${rows.map(x=>{const r=x[TRK()],mm=meetMin(r);return`<div class="rq${x[0]===S.mode?" on":""}"><div class="rh"><span class="tag ${x[0]===S.mode?"j0":"j2"}" style="margin:0">${x[0]}</span><b>${esc(x[1])}</b>${r===false?"":minBadge(mm)}</div><p class="mn">${esc(minText(r))}</p>${x[4]?`<p class="note" style="margin:0">${esc(x[4])}</p>`:""}${r&&mockReady()?`<p class="mn">내 모의고사: ${esc(mm.txt)}</p>`:""}</div>`}).join("")}
+  <p class="note">출처: <a href="${m.url}" target="_blank" rel="noopener">${esc(m.src)}</a> · 의약 계열·예체능은 기준이 따로 있어요. 최종은 2028 모집요강으로 확인하세요.</p></div>`}
+function reqHTML(u){const r=REQ[u.n];
+  if(!r)return min28HTML(u)+`<div class="req"><h3>모집요강</h3><p class="note">2027 모집요강은 아직 넣지 않았어요. 이 학교 모집요강 파일을 보내 주시면 추가할게요.</p></div>`;
+  const rows=r.rows.slice().sort((a,b)=>(TY[b[0]]===S.mode&&b[0]!=="논술")-(TY[a[0]]===S.mode&&a[0]!=="논술"));
+  return min28HTML(u)+`<div class="req"><h3>2027학년도 모집요강 (참고)</h3>
+  ${rows.map(x=>`<div class="rq${x[0]===S.mode?" on":""}"><div class="rh"><span class="tag ${x[0]===S.mode?"j0":"j2"}" style="margin:0">${x[0]}</span><b>${esc(x[1])}</b><span class="n">${x[2]}명</span></div><p>${esc(x[3])}</p><p class="mn">2027 수능최저 · ${esc(x[4])}</p></div>`).join("")}
+  <h3 style="margin-top:6px">기계·화공 모집인원</h3>
+  ${r.dept.map(d=>`<div class="rq"><b>${esc(d[0])}</b><p>${esc(d[1])}</p>${d[2]?`<p class="mn">${esc(d[2])}</p>`:""}</div>`).join("")}
+  <p class="note">${esc(r.note)} 출처: ${esc(r.src)}. 2027학년도(9등급제) 기준이라 2028학년도 요강이 나오면 바뀔 수 있어요.</p>
+  <a class="out" href="${r.url}" target="_blank" rel="noopener">입학처에서 원문 보기 →</a></div>`}
+const ST=["안정","적정","소신","상향"];
+function judge(c70,mode,val){if(mode==="정시"){const d=c70-val;return d<=-2?0:d<=0?1:d<=2?2:3}
+  const d=val-c70;return d<=-.2?0:d<=0?1:d<=.2?2:3}
+
+// 22개정 석차등급 과목
+const SUBJ={
+"공통":["공통국어1","공통국어2","공통수학1","공통수학2","공통영어1","공통영어2","한국사1","한국사2","통합사회1","통합사회2","통합과학1","통합과학2"],
+"국어":["화법과 언어","독서와 작문","문학","주제 탐구 독서","문학과 영상","직무 의사소통","독서 토론과 글쓰기","매체 의사소통","언어생활 탐구"],
+"수학":["대수","미적분Ⅰ","확률과 통계","기하","미적분Ⅱ","경제 수학","인공지능 수학","직무 수학","수학과 문화","실용 통계","수학과제 탐구"],
+"영어":["영어Ⅰ","영어Ⅱ","영어 독해와 작문","영미 문학 읽기","영어 발표와 토론","심화 영어","심화 영어 독해와 작문","직무 영어","실생활 영어 회화","미디어 영어","세계 문화와 영어"],
+"사회":["세계시민과 지리","세계사","사회와 문화","현대사회와 윤리","한국지리 탐구","도시의 미래 탐구","동아시아 역사 기행","정치","법과 사회","경제","윤리와 사상","인문학과 윤리","국제 관계의 이해"],
+"과학":["물리학","화학","생명과학","지구과학","역학과 에너지","전자기와 양자","물질과 에너지","화학 반응의 세계","세포와 물질대사","생물의 유전","지구시스템과학","행성우주과학"],
+"정보·기술가정":["정보","인공지능 기초","데이터 과학","소프트웨어와 생활","기술·가정","로봇과 공학세계","생활과학 탐구","창의 공학 설계","지식 재산 일반","생애 설계와 자립","아동발달과 부모"],
+"제2외국어·한문":["독일어","프랑스어","스페인어","중국어","일본어","러시아어","아랍어","베트남어","독일어 회화","프랑스어 회화","스페인어 회화","중국어 회화","일본어 회화","한문","한문 고전 읽기","언어생활과 한자"]};
+const SEM=["1-1","1-2","2-1","2-2","3-1"];
+
+const X=l=>(l-125.8)*100,Y=l=>(38.75-l)*125;
+const COAST=[[126.1,37.75],[126.7,37.95],[127.1,38.25],[127.6,38.33],[128.1,38.32],[128.36,38.62],[128.6,38.2],[128.95,37.75],[129.1,37.45],[129.35,37.0],[129.42,36.5],[129.45,36.05],[129.58,36.05],[129.4,35.6],[129.3,35.35],[129.1,35.1],[128.7,35.0],[128.4,34.85],[128.0,34.9],[127.7,34.75],[127.4,34.5],[127.0,34.6],[126.6,34.3],[126.35,34.5],[126.4,34.9],[126.3,35.1],[126.45,35.5],[126.6,35.95],[126.5,36.2],[126.2,36.6],[126.5,36.9],[126.8,37.0],[126.6,37.4],[126.4,37.6]];
+const pts=a=>a.map(([a,b])=>X(a).toFixed(1)+","+Y(b).toFixed(1)).join(" ");
+const REG={"전체":0,"서울":0,"수도권":0,"거점국립대":0,"지역 대학":0,"과학기술원":0};
+const VIEWS=[["map","지도"],["grade","성적"],["trend","분석"],["subj","과목"]];
+
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let S={view:"map",mode:"교과",g:2.5,p:85,dep:"",reg:"전체",tab:1,useAvg:true};
+let G=[];
+try{Object.assign(S,JSON.parse(localStorage.getItem("ipgyeol7")||"{}"));G=JSON.parse(localStorage.getItem("ipgyeol7g")||"[]")}catch(e){}
+if(!(S.reg in REG))S.reg="전체";S.mock=S.mock||{};if(S.track!=="인문")S.track="자연";window.ipgyeolMin={S,U,MIN28,minRowsFor:u=>minRowsFor(u),minShort,meetMin,minText};if(!MODES.includes(S.mode))S.mode="교과";
+const save=()=>{try{localStorage.setItem("ipgyeol7",JSON.stringify(S));localStorage.setItem("ipgyeol7g",JSON.stringify(G))}catch(e){}};
+const isJ=()=>S.mode==="정시";
+const fmt=v=>isJ()?v.toFixed(1):v.toFixed(2);
+
+// 성적 집계
+function wavg(L){let a=0,b=0;for(const x of L){if(x.gr==null)continue;a+=x.gr*x.cr;b+=x.cr}return b?a/b:null}
+const avgAll=()=>wavg(G);
+const semAvg=()=>SEM.map(s=>({s,v:wavg(G.filter(x=>x.s===s)),cr:G.filter(x=>x.s===s&&x.gr!=null).reduce((a,x)=>a+x.cr,0)}));
+const graded=()=>G.filter(x=>x.gr!=null).length;
+const usingAvg=()=>!isJ()&&S.useAvg&&graded()>0;
+const myVal=()=>isJ()?S.p:usingAvg()?avgAll():S.g;
+
+// 세그먼트 + 움직이는 알약
+function seg(el,items,cur,attr){el.innerHTML=`<span class="pill"></span>`+items.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===cur}">${l}</button>`).join("");pill(el)}
+function pill(el){const b=el.querySelector("[aria-pressed=true]"),p=el.querySelector(".pill");if(!b||!p)return;
+  const two=getComputedStyle(el).gridAutoFlow==="row";p.style.width=b.offsetWidth+"px";
+  if(two){p.style.bottom="auto";p.style.height=b.offsetHeight+"px";p.style.transform=`translate(${b.offsetLeft-3}px,${b.offsetTop-3}px)`}else{p.style.bottom="";p.style.height="";p.style.transform=`translateX(${b.offsetLeft-4}px)`}}
+function press(el,v){for(const b of el.querySelectorAll("button"))b.setAttribute("aria-pressed",b.dataset.v===v);pill(el)}
+
+// ── 지도
+const svg={clientWidth:1,clientHeight:1};let vb=[0,0,400,712],raf=0,cur=null,dotsMade=false;
+const inReg=u=>S.reg==="전체"||u.grp===S.reg;
+const place=u=>u.grp==="서울"?"서울":u.grp+" · "+u.city;
+function rows(mode=S.mode,val=myVal()){const out=[];for(const u of U){const ds=depts(u,mode);let d;
+  if(S.dep){d=ds.find(x=>x.nm===S.dep);if(!d)continue}
+  else{if(u.k==="k"&&mode!=="학종")continue;d={nm:"학교 대표",c:est(u.t,mode)}}
+  out.push({u,d,j:judge(d.c[1],mode,val)})}return out}
+function target(){const [a,b,c,d]=REG[S.reg];const w=X(b)-X(a),h=Y(c)-Y(d);
+  const r=svg.clientWidth/svg.clientHeight||.6;let W=w,H=h;if(W/H<r)W=H*r;else H=W/r;
+  return[(X(a)+X(b))/2-W/2,(Y(c)+Y(d))/2-H/2,W,H]}
+function makeDots(){svg.innerHTML=`<g id="base"></g><g id="dots">${U.map((u,i)=>`<circle class="dot" data-i="${i}" cx="${X(u.x).toFixed(2)}" cy="${Y(u.y).toFixed(2)}" r="0"/>`).join("")}</g><g id="lbls"></g>`;
+  $("base").innerHTML=`<polygon class="land" points="${pts(COAST)}"/><ellipse class="land" cx="${X(126.55)}" cy="${Y(33.38)}" rx="35" ry="21"/>`;dotsMade=true}
+function geom(){const k=vb[2]/(svg.clientWidth||340);svg.setAttribute("viewBox",vb.map(v=>v.toFixed(2)).join(" "));
+  for(const el of svg.querySelectorAll(".land"))el.setAttribute("stroke-width",k);return k}
+function paint(R){if(!dotsMade)makeDots();R=R||rows();const k=geom(),r=6*k,fs=12.5*k;
+  const by=new Map(R.map(x=>[x.u,x]));
+  svg.querySelectorAll(".dot").forEach(c=>{const u=U[+c.dataset.i],x=by.get(u);
+    if(!x||!inReg(u)){c.setAttribute("r",0);return}
+    const on=x.j===S.tab;c.setAttribute("class",`dot j${x.j}${on?"":" dim"}`);c.setAttribute("r",(on?r*1.2:r*.75).toFixed(2));c.setAttribute("stroke-width",(1.4*k).toFixed(2))});
+  labels(R,r,fs,k)}
+function labels(R,r,fs,k){const boxes=[],[vx,vy,vw,vh]=vb;let s="";
+  for(const x of R.filter(x=>x.j===S.tab&&inReg(x.u))){const cx=X(x.u.x),cy=Y(x.u.y);
+    if(cx<vx||cx>vx+vw||cy<vy||cy>vy+vh)continue;
+    const w=x.u.n.length*fs*1.02+fs*.4,h=fs*1.25,bx=cx-w/2,by=cy-r*1.6-h;
+    if(boxes.some(b=>bx<b[0]+b[2]&&bx+w>b[0]&&by<b[1]+b[3]&&by+h>b[1]))continue;
+    boxes.push([bx,by,w,h]);
+    s+=`<text class="lbl" x="${cx.toFixed(2)}" y="${(cy-r*1.6-fs*.25).toFixed(2)}" font-size="${fs.toFixed(2)}" text-anchor="middle" stroke-width="${(3*k).toFixed(2)}">${esc(x.u.n)}</text>`}
+  $("lbls").innerHTML=s}
+function fly(){cancelAnimationFrame(raf);const from=vb.slice(),to=target(),t0=performance.now(),
+  dur=matchMedia("(prefers-reduced-motion:reduce)").matches?0:520,R=rows();
+  const step=t=>{const q=dur?Math.min(1,(t-t0)/dur):1,e=1-Math.pow(1-q,3);vb=from.map((v,i)=>v+(to[i]-v)*e);
+    const k=geom();if(q<1){svg.querySelectorAll(".dot").forEach(c=>{const rr=+c.getAttribute("r");if(rr)c.setAttribute("r",(c.classList.contains("dim")?6*.75:6*1.2)*k)});raf=requestAnimationFrame(step)}else paint(R)};
+  raf=requestAnimationFrame(step)}
+
+function panel(R){R=(R||rows()).filter(x=>inReg(x.u));const n=[0,0,0,0];R.forEach(x=>n[x.j]++);
+  const tabs=$("tabs");
+  if(!tabs.children.length)seg(tabs,ST.map((s,i)=>[String(i),`<i class="mk" style="background:var(--s${i+1})${i===3?";border-style:dashed":""}"></i>${s}<b></b>`]),String(S.tab));
+  tabs.querySelectorAll("button").forEach((b,i)=>b.querySelector("b").textContent=n[i]);press(tabs,String(S.tab));
+  const L=R.filter(x=>x.j===S.tab).sort((a,b)=>isJ()?b.d.c[1]-a.d.c[1]:a.d.c[1]-b.d.c[1]);
+  $("list").innerHTML=L.length?L.map((x,i)=>`<li style="animation-delay:${Math.min(i,12)*25}ms"><button type="button" data-i="${U.indexOf(x.u)}"><span class="nm">${esc(x.u.n)}${REQ[x.u.n]?` <span class="tag j2" style="font-size:11px;padding:0 6px">요강</span>`:""}<span class="dp">${x.u.grp==="서울"?"":place(x.u)+" · "}${esc(x.d.nm)} · ${S.mode} 70%컷${x.d.real?" · 실제":""}</span></span><span class="n">${fmt(x.d.c[1])}<span class="tag j${x.j}">${ST[x.j]}</span></span></button></li>`).join("")
+    :`<li class="empty">이 조건에 맞는 학교가 없어요.</li>`}
+function render(){const R=rows();mpaint(R);panel(R)}
+
+// 성적 표시
+const g=$("g"),gn=$("gn");let shown=null,tw=0;
+function tween(to){cancelAnimationFrame(tw);const from=shown??to,t0=performance.now();
+  const step=t=>{const q=Math.min(1,(t-t0)/300),v=from+(to-from)*(1-Math.pow(1-q,3));shown=v;
+    if(document.activeElement!==gn)gn.value=isJ()?v.toFixed(1):v.toFixed(2);if(q<1)tw=requestAnimationFrame(step)};tw=requestAnimationFrame(step)}
+function scoreUI(){if(!$("mode").children.length)seg($("mode"),MODES.map(m=>[m,m]),S.mode);else press($("mode"),S.mode);
+  if(isJ()){g.min=40;g.max=100;g.step=.5;gn.min=0;gn.max=100;gn.step=.1;$("gu").textContent="백분위"}
+  else{g.min=1;g.max=5;g.step=.05;gn.min=1;gn.max=5;gn.step=.01;$("gu").textContent="등급"}
+  const v=myVal();g.value=v;g.disabled=usingAvg();gn.readOnly=usingAvg();tween(v);
+  $("gnote").innerHTML=isJ()?"정시는 수능 백분위로 판정해요.":usingAvg()?`입력한 ${graded()}과목 평균이에요. <button class="link" id="manual" type="button">직접 조정하기</button>`:
+    graded()?`직접 넣은 값이에요. <button class="link" id="useavg" type="button">과목 평균 쓰기</button>`:`숫자를 직접 치거나 밀어서 맞춰요. 과목별 성적은 '성적 입력'에서 넣을 수 있어요.`}
+$("gnote").onclick=e=>{if(e.target.id==="manual"){S.useAvg=false;S.g=r2(avgAll());}else if(e.target.id==="useavg")S.useAvg=true;else return;save();scoreUI();render()};
+function setVal(v){if(isJ())S.p=clamp(v,0,100);else S.g=clamp(v,1,5);save();render();if(cur!=null)open(cur,false)}
+g.oninput=()=>{setVal(+g.value);shown=+g.value;gn.value=isJ()?(+g.value).toFixed(1):(+g.value).toFixed(2)};
+gn.addEventListener("change",()=>{const v=parseFloat(gn.value);if(!isFinite(v))return;setVal(v);g.value=myVal();shown=myVal();gn.value=fmt(myVal())});
+$("mode").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.mode=b.dataset.v;save();press($("mode"),S.mode);scoreUI();render();if(cur!=null)open(cur,false)};
+
+// 학과 검색 & 지역 & 판정
+const q=$("q");
+function sugg(){const t=q.value.trim().replace(/\s/g,"");if(!t||(S.dep&&t===S.dep.replace(/\s/g,""))){$("sugg").innerHTML="";return}
+  const L=allNames().filter(n=>n.replace(/\s/g,"").includes(t));
+  $("sugg").innerHTML=L.length?L.map(n=>`<button type="button" aria-pressed="${S.dep===n}">${esc(n)}</button>`).join(""):`<span class="note" style="padding:8px 2px">찾는 학과가 없어요</span>`}
+q.addEventListener("input",()=>{const t=q.value.trim(),hit=allNames().filter(n=>n.includes(t));
+  S.dep=!t?"":hit.length===1?hit[0]:(hit.includes(t)?t:"");save();sugg();favChips();render()});
+$("sugg").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.dep=b.textContent;q.value=S.dep;save();sugg();favChips();render()};
+$("reg").innerHTML=Object.keys(REG).map(r=>`<option${r===S.reg?" selected":""}>${r}</option>`).join("");
+$("reg").onchange=e=>{S.reg=e.target.value;save();render();mregion()};
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.tab=+b.dataset.v;save();render()};
+
+// 학교 상세
+let STAB="ip";
+function open(i,f=true){cur=i;const u=U[i],ds=depts(u,S.mode).sort((a,b)=>(S.favs.includes(b.nm)-S.favs.includes(a.nm))||(isJ()?b.c[1]-a.c[1]:a.c[1]-b.c[1])),val=myVal();
+  $("sin").innerHTML=`<div class="grip"></div>
+  <div class="sh"><div><h2>${esc(u.n)}</h2><p>${place(u)} · 작년(2026학년도) 입결</p></div><button class="x" id="cls" type="button" aria-label="닫기">×</button></div>
+  <div class="seg" id="stab"></div>
+  <div id="pane-ip" class="pane"${STAB==="ip"?"":" hidden"}><div class="seg" id="smode"></div>
+  ${ds.length?"":`<p class="note">과학기술원은 학생부종합(학종)으로만 뽑아요. 위에서 학종을 고르세요.</p>`}<table><thead><tr><th>학과</th><th class="n">50%컷</th><th class="n">70%컷</th><th class="n">판정</th></tr></thead><tbody>${ds.map(d=>{const j=judge(d.c[1],S.mode,val);
+  return`<tr class="${d.nm===S.dep?"hit":""}"><td>${S.favs.includes(d.nm)?"★ ":""}${esc(d.nm)}<span class="src${d.real?" real":""}">${d.real?"입력한 실제값":"추정"}</span></td><td class="n">${fmt(d.c[0])}${d.c.length>2?`<span class="src">9등급 ${d.c[2].toFixed(2)}</span>`:""}</td><td class="n">${fmt(d.c[1])}${d.c.length>2?`<span class="src">9등급 ${d.c[3].toFixed(2)}</span>`:""}</td><td class="n"><span class="tag j${j}">${ST[j]}</span></td></tr>`}).join("")}</tbody></table>
+  <p class="note">${isJ()?"정시는 수능 백분위 기준이에요.":"큰 숫자는 5등급제 환산값, 작은 숫자는 9등급제 원값이에요."} 판정은 70%컷 기준이에요.</p>
+  <a class="out" href="https://www.adiga.kr" target="_blank" rel="noopener">대학어디가에서 실제 입결 확인 →</a></div>
+  <div id="pane-rq" class="pane"${STAB==="rq"?"":" hidden"}>${reqHTML(u)}</div>`;
+  $("sheet").classList.add("on");$("scrim").classList.add("on");
+  const st=$("stab");seg(st,[["ip","작년 입결"],["rq","요강·2028 최저"]],STAB);requestAnimationFrame(()=>pill(st));
+  st.onclick=e=>{const b=e.target.closest("button");if(!b)return;STAB=b.dataset.v;press(st,STAB);
+    $("pane-ip").hidden=STAB!=="ip";$("pane-rq").hidden=STAB!=="rq";if(STAB==="ip")pill($("smode"))};
+  const sm=$("smode");seg(sm,MODES.map(m=>[m,m]),S.mode);requestAnimationFrame(()=>pill(sm));
+  sm.onclick=e=>{const b=e.target.closest("button");if(!b)return;S.mode=b.dataset.v;save();scoreUI();render();open(cur,false)};
+  $("cls").onclick=close;if(f)$("cls").focus()}
+function close(){cur=null;$("sheet").classList.remove("on");$("scrim").classList.remove("on")}
+$("scrim").onclick=()=>{close();closeFav()};
+$("list").onclick=e=>{const b=e.target.closest("button[data-i]");if(b)open(+b.dataset.i)};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){close();closeFav()}});
+
+// 붙여넣기
+$("apply").onclick=()=>{let ok=0,bad=0;const names=new Set(U.map(u=>u.n));
+  for(const line of $("imp").value.split(/\n/)){const p=line.split(/[,\t]/).map(s=>s.trim());if(!p[0])continue;
+    const a=+p[3],b=+(p[4]||p[3]);
+    if(p.length<4||!names.has(p[0])||!MODES.includes(p[2])||!isFinite(a)||!isFinite(b)){bad++;continue}
+    OV[p[0]+"|"+p[1]+"|"+p[2]]=(p[2]!=="정시"&&$("is9").checked)?[r2(to5(a)),r2(to5(b)),a,b]:[a,b];ok++}
+  try{localStorage.setItem("ipgyeol_ov",JSON.stringify(OV))}catch(e){}
+  $("impmsg").textContent=`${ok}줄 적용${bad?`, ${bad}줄 건너뜀 (앱에 있는 학교 이름, 전형, 숫자를 확인해 주세요)`:""}`;render()};
+$("reset").onclick=()=>{OV={};try{localStorage.removeItem("ipgyeol_ov")}catch(e){}$("impmsg").textContent="입력값을 지웠어요";render()};
+
+
+// ── 관심 학과
+S.favs=Array.isArray(S.favs)?S.favs:[];
+function favCount(n){const R=U.map(u=>{const d=depts(u,S.mode).find(x=>x.nm===n);return d?judge(d.c[1],S.mode,myVal()):null}).filter(j=>j!=null);
+  return{all:R.length,ok:R.filter(j=>j<=1).length,so:R.filter(j=>j===2).length}}
+function favChips(){$("favs").innerHTML=`<button type="button" class="edit" id="fedit">★ 관심 학과${S.favs.length?"":" 추가"}</button>`+
+  S.favs.map(n=>`<button type="button" data-f="${esc(n)}" aria-pressed="${S.dep===n}">${esc(n)}</button>`).join("")}
+$("favs").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.id==="fedit"){openFav();return}
+  const n=b.dataset.f;S.dep=S.dep===n?"":n;q.value=S.dep;save();sugg();favChips();render()};
+function favList(){$("flist").innerHTML=S.favs.length?S.favs.map((n,i)=>{const c=favCount(n);
+  return`<div class="fav" style="animation-delay:${i*30}ms"><div><b>${esc(n)}</b><small>${c.all?`${S.mode} 기준 안정·적정 ${c.ok}곳 · 소신 ${c.so}곳 (전체 ${c.all}곳)`:"아직 이 이름의 데이터가 없어요"}</small></div>
+  <button class="go" type="button" data-go="${esc(n)}">지도에서 보기</button><button class="del" type="button" data-rm="${i}" aria-label="${esc(n)} 빼기">×</button></div>`}).join("")
+  :`<p class="empty">아직 관심 학과가 없어요. 아래에서 골라 추가하세요.</p>`}
+function favRes(){const t=$("fq").value.trim(),k=t.replace(/\s/g,""),have=new Set(S.favs);
+  let L=allNames().filter(n=>!k||n.replace(/\s/g,"").includes(k));
+  let h=L.map(n=>`<button type="button" data-a="${esc(n)}" aria-pressed="${have.has(n)}">${have.has(n)?"✓ ":"+ "}${esc(n)}</button>`).join("");
+  if(t&&!allNames().includes(t)&&!have.has(t))h+=`<button type="button" data-a="${esc(t)}" style="border-style:dashed">+ '${esc(t)}' 직접 추가</button>`;
+  $("fres").innerHTML=h||`<span class="note">찾는 학과가 없어요</span>`}
+function openFav(){close();favList();favRes();$("fsheet").classList.add("on");$("scrim").classList.add("on");$("fq").focus()}
+function closeFav(){$("fsheet").classList.remove("on");$("scrim").classList.remove("on")}
+$("fcls").onclick=closeFav;
+$("fq").addEventListener("input",favRes);
+$("fq").addEventListener("keydown",e=>{if(e.key==="Enter"){const t=$("fq").value.trim();if(t&&!S.favs.includes(t)){S.favs.push(t);save();$("fq").value="";favList();favRes();favChips()}}});
+$("fres").onclick=e=>{const b=e.target.closest("button[data-a]");if(!b)return;const n=b.dataset.a,i=S.favs.indexOf(n);
+  if(i>=0)S.favs.splice(i,1);else S.favs.push(n);save();favList();favRes();favChips()};
+$("flist").onclick=e=>{const r=e.target.closest("[data-rm]"),g=e.target.closest("[data-go]");
+  if(r){const n=S.favs.splice(+r.dataset.rm,1)[0];if(S.dep===n)S.dep="";save();favList();favRes();favChips();render()}
+  if(g){S.dep=g.dataset.go;q.value=S.dep;save();sugg();favChips();closeFav();render()}};
+
+function trkUI(){const t=$("trkseg");if(!t.children.length)seg(t,[["인문","인문"],["자연","자연"]],S.track);else press(t,S.track)}
+function setTrack(v){S.track=v;save();if($("trkseg").children.length)press($("trkseg"),v);if(typeof mpaint==="function")mpaint();if(typeof MSEL!=="undefined"&&MSEL!=null)minfo(MSEL,true);if(cur!=null)open(cur,false)}
+$("trkseg").onclick=e=>{const b=e.target.closest("button");if(b)setTrack(b.dataset.v)};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-trk]");if(b){e.stopPropagation();setTrack(b.dataset.trk)}},true);
+function mockUI(){trkUI();$("mock").innerHTML=[["국","국어"],["수","수학"],["영","영어"],["탐1","통합사회"],["탐2","통합과학"],["한","한국사"]].map(([k,l])=>`<label>${l}<select data-k="${k}"><option value="">–</option>${[1,2,3,4,5,6,7,8,9].map(n=>`<option${+S.mock[k]===n?" selected":""}>${n}</option>`).join("")}</select></label>`).join("")}
+$("mock").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;S.mock[k]=e.target.value;save();if(typeof mpaint==="function")mpaint();if(MSEL!=null)minfo(MSEL,true)});
+// ── 성적 입력 (학기 고르고 숫자 한 번 누르기)
+const DEF={"1-1":["공통국어1","공통수학1","공통영어1","한국사1","통합사회1","통합과학1"],"1-2":["공통국어2","공통수학2","공통영어2","한국사2","통합사회2","통합과학2"]};
+if(!SEM.includes(S.sem))S.sem="1-1";S.seeded=S.seeded||{};let cat="국어";
+function seed(){const s=S.sem;if(DEF[s]&&!S.seeded[s]&&!G.some(x=>x.s===s)){for(const sub of DEF[s])G.push({s,sub,gr:null,cr:4});S.seeded[s]=1;save()}}
+function changed(){save();sumUI();scoreUI()}
+function sumUI(){const sa=semAvg(),all=avgAll();
+  $("sum").innerHTML=`<div><b>${all?all.toFixed(2):"–"}</b><span>전체 평균</span></div>`+sa.filter(x=>x.v!=null).map(x=>`<div><b>${x.v.toFixed(2)}</b><span>${x.s}</span></div>`).join("")}
+function rowsUI(){const L=G.map((x,i)=>[x,i]).filter(([x])=>x.s===S.sem);
+  $("grows").innerHTML=L.length?L.map(([x,i],k)=>`<div class="grow" data-i="${i}" style="animation-delay:${k*30}ms"><div><div class="sn">${esc(x.sub)}</div><div class="meta"><select aria-label="학점">${[1,2,3,4,5,6].map(c=>`<option value="${c}"${c===x.cr?" selected":""}>${c}학점</option>`).join("")}</select><button class="del" type="button" aria-label="${esc(x.sub)} 빼기">×</button></div></div>
+    <div class="gb">${[1,2,3,4,5].map(n=>`<button type="button" aria-pressed="${x.gr===n}" aria-label="${n}등급">${n}</button>`).join("")}</div></div>`).join("")
+    :`<p class="empty">아래에서 이번 학기 과목을 눌러 추가하세요.</p>`}
+function subsUI(){const t=$("sq").value.trim().replace(/\s/g,""),have=new Set(G.filter(x=>x.s===S.sem).map(x=>x.sub));
+  const list=t?Object.values(SUBJ).flat().filter(n=>n.replace(/\s/g,"").includes(t)):SUBJ[cat];
+  $("cats").innerHTML=t?"":Object.keys(SUBJ).map(c=>`<button type="button" aria-pressed="${c===cat}">${c}</button>`).join("");
+  $("subs").innerHTML=list.length?list.map(n=>`<button type="button" aria-pressed="${have.has(n)}">${have.has(n)?"✓ ":"+ "}${esc(n)}</button>`).join(""):`<span class="note">찾는 과목이 없어요</span>`}
+function gradeUI(){mockUI();seed();if(!$("semseg").children.length)seg($("semseg"),SEM.map(s=>[s,s]),S.sem);else press($("semseg"),S.sem);
+  requestAnimationFrame(()=>pill($("semseg")));sumUI();rowsUI();subsUI()}
+$("semseg").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.sem=b.dataset.v;save();gradeUI()};
+$("grows").addEventListener("click",e=>{const r=e.target.closest(".grow");if(!r)return;const x=G[+r.dataset.i];
+  if(e.target.closest(".del")){G.splice(+r.dataset.i,1);changed();rowsUI();subsUI();return}
+  const b=e.target.closest(".gb button");if(!b)return;const n=+b.textContent;x.gr=x.gr===n?null:n;
+  r.querySelectorAll(".gb button").forEach(c=>c.setAttribute("aria-pressed",+c.textContent===x.gr));changed()});
+$("grows").addEventListener("change",e=>{const r=e.target.closest(".grow");if(!r)return;G[+r.dataset.i].cr=+e.target.value;changed()});
+$("cats").onclick=e=>{const b=e.target.closest("button");if(!b)return;cat=b.textContent;subsUI()};
+$("subs").onclick=e=>{const b=e.target.closest("button");if(!b)return;const n=b.textContent.slice(2);
+  const i=G.findIndex(x=>x.s===S.sem&&x.sub===n);if(i>=0)G.splice(i,1);else G.push({s:S.sem,sub:n,gr:null,cr:4});changed();rowsUI();subsUI()};
+$("sq").addEventListener("input",subsUI);
+
+// ── 추이 분석
+function trendUI(){const box=$("tr"),sa=semAvg().map((x,i)=>({...x,i})).filter(x=>x.v!=null);
+  if(sa.length<1){box.innerHTML=`<div class="card"><p style="margin:0 0 8px;font-weight:700">아직 분석할 성적이 없어요</p><p class="note">'성적 입력'에서 학기별 과목 등급을 넣으면 추이와 앞으로의 대학 라인을 보여 드려요.</p></div>`;return}
+  // 최소제곱 기울기 (학기당 등급 변화)
+  const n=sa.length,mx=sa.reduce((a,x)=>a+x.i,0)/n,my=sa.reduce((a,x)=>a+x.v,0)/n;
+  let num=0,den=0;for(const x of sa){num+=(x.i-mx)*(x.v-my);den+=(x.i-mx)**2}
+  const slope=den?num/den:0,last=sa[n-1],rest=SEM.map((s,i)=>i).filter(i=>i>last.i);
+  const crAvg=sa.reduce((a,x)=>a+x.cr,0)/n;
+  const scen=[["하락하면",k=>clamp(last.v+.3*k,1,5)],["지금 추세면",k=>clamp(last.v+slope*.5*k,1,5)],["상승하면",k=>clamp(last.v-.3*k,1,5)]];
+  const fin=scen.map(([nm,f])=>{let a=0,b=0;for(const x of sa){a+=x.v*x.cr;b+=x.cr}
+    const fut=rest.map((i,k)=>({i,v:f(k+1)}));for(const x of fut){a+=x.v*crAvg;b+=crAvg}return{nm,v:a/b,fut}});
+  const word=Math.abs(slope)<.05?"유지":slope<0?"상승":"하락";
+  const mode=isJ()?"교과":S.mode;
+  const line=v=>{const R=rows(mode,v);const pick=j=>R.filter(x=>x.j===j).sort((a,b)=>a.d.c[1]-b.d.c[1]);return{ok:pick(1),so:pick(2)}};
+  box.innerHTML=`<div class="card" style="display:grid;gap:6px">
+    <div class="sum"><div><b>${avgAll().toFixed(2)}</b><span>지금 전체 평균</span></div><div><b>${word}</b><span>성적 추세</span></div><div><b>${slope<=0?"":"+"}${slope.toFixed(2)}</b><span>학기당 등급 변화</span></div></div>
+    <div class="fig"><svg id="tc" aria-label="학기별 평균 등급 추이"></svg></div>
+    <p class="note">실선은 학기별 평균이고, 점선은 앞으로의 예상이에요(진한 점선은 지금 추세를 절반 정도로 완만하게 이어 간 경우, 옅은 점선은 학기마다 0.3등급씩 오르거나 내리는 경우). 등급은 숫자가 작을수록 좋아요.</p></div>
+  <h2 class="h">예상 최종 평균별 대학 라인 · ${mode}${S.dep?" · "+esc(S.dep):""}</h2>
+  ${rest.length?"":`<p class="note">3학년 1학기까지 다 넣어서, 지금 평균이 최종 평균이에요.</p>`}
+  <div class="sc">${fin.map(f=>{const L=line(f.v);return`<div><h3>${f.nm}</h3><div class="v">${f.v.toFixed(2)}</div>
+    <ul>${L.ok.slice(0,6).map(x=>`<li>${esc(x.u.n)} <small>적정 · ${esc(x.d.nm)}</small></li>`).join("")}${L.so.slice(0,3).map(x=>`<li>${esc(x.u.n)} <small>소신 · ${esc(x.d.nm)}</small></li>`).join("")||""}${!L.ok.length&&!L.so.length?`<li><small>적정·소신 학교 없음</small></li>`:""}</ul></div>`}).join("")}</div>
+  <p class="note">학과를 고르려면 '지도'에서 학과를 검색하세요. 판정은 추정 입결 기준이라 참고용이에요.</p>`;
+  const s=$("tc"),draw=()=>{const W=s.clientWidth,H=s.clientHeight,pl=34,pr=14,pt=24,pb=26;
+    const x=i=>pl+(W-pl-pr)*i/4,y=v=>pt+(H-pt-pb)*(v-1)/4;
+    let o="";for(let v=1;v<=5;v++)o+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+    SEM.forEach((s,i)=>o+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">${s}</text>`);
+    fin.forEach((f,k)=>{if(!f.fut.length)return;const P=[[last.i,last.v],...f.fut.map(z=>[z.i,z.v])];
+      o+=`<polyline points="${P.map(([i,v])=>x(i)+","+y(v)).join(" ")}" fill="none" stroke="${k===1?"var(--ink)":"var(--s3)"}" stroke-width="2" stroke-dasharray="5 5"/>`});
+    const path=sa.map(z=>x(z.i)+","+y(z.v)).join(" ");let len=0;for(let k=1;k<n;k++)len+=Math.hypot(x(sa[k].i)-x(sa[k-1].i),y(sa[k].v)-y(sa[k-1].v));
+    o+=`<polyline class="draw" style="--len:${Math.ceil(len)+2}" points="${path}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>`;
+    o+=sa.map(z=>`<circle cx="${x(z.i)}" cy="${y(z.v)}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/><text x="${x(z.i)}" y="${y(z.v)-10}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${z.v.toFixed(2)}</text>`).join("");
+    s.innerHTML=o};
+  draw();if(window._tro)window._tro.disconnect();window._tro=new ResizeObserver(draw);window._tro.observe(s)}
+
+
+// ── 3D 마인드맵 (Three.js) — 원 하나에서 시작 → 눌러서 공처럼 펼침, 손가락으로 돌리기
+const MGROUPS=[["서울 10개 대학",["서울대","연세대","고려대","성균관대","한양대","서강대","중앙대","경희대","한국외대","서울시립대"]],
+ ["서울 종합대학",["건국대","동국대","홍익대","국민대","숭실대","세종대","광운대","명지대","서울과기대","상명대","서경대","한성대","삼육대","성공회대"]],
+ ["여자대학",["이화여대","숙명여대","성신여대","동덕여대","덕성여대","서울여대"]],
+ ["교육·체육·예술",["서울교대","한국체대","추계예대"]],
+ ["종교계 대학",["총신대","감리교신학대","장로회신학대","서울기독대","서울한영대","한국성서대","KC대"]],
+ ["거점국립대",["부산대","경북대","전남대","충남대","전북대","충북대","강원대","경상국립대","제주대"]],
+ ["수도권 대학",["인하대","아주대","가천대","가톨릭대","단국대","인천대","한국항공대","경기대"]],
+ ["지역 대학",["포항공대","울산대","한동대","한국기술교육대","부경대","영남대","계명대","동아대"]],
+ ["과학기술원",["KAIST","UNIST","GIST","DGIST"]]];
+const MREG=["서울","서울","서울","서울","서울","거점국립대","수도권","지역 대학","과학기술원"];
+const mbox3=$("mind"),mlab=$("mlabels");let mbuilt=false,MSEL=null,M3=null,MOPEN={root:false,g:new Set()};
+const RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||"#888";
+function cssColor(v){const el=document.createElement("i");el.style.color=v;document.body.appendChild(el);const c=getComputedStyle(el).color;el.remove();return new THREE.Color(c)}
+function V(x,y,z){return new THREE.Vector3(x,y,z)}
+function fib(n,i){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=i*2.39996;return V(Math.cos(t)*r,y,Math.sin(t)*r)}
+function layout3(){
+  return MGROUPS.map(([gn,list],gi)=>{const t0=gi/MGROUPS.length*Math.PI*2,dir=V(Math.cos(t0),(gi%2?.42:-.3)+Math.sin(t0*2)*.12,Math.sin(t0)).normalize(),len=5.4*[1,1.15,.9,.82,1.05,.95,1.1,.92,.85][gi],gp=dir.clone().multiplyScalar(len);
+    const up=Math.abs(dir.y)<.9?V(0,1,0):V(1,0,0),a=new THREE.Vector3().crossVectors(dir,up).normalize(),b=new THREE.Vector3().crossVectors(dir,a).normalize();
+    const leaves=list.map((n,j)=>{const t=j/list.length*Math.PI*2+gi,ring=list.length>8&&j%2?1:0,sp=(ring?1.7:1.3)+((j*7)%3)*.12,
+      d=dir.clone().multiplyScalar(.9+((j*13)%4)*.18+ring*.35).add(a.clone().multiplyScalar(Math.cos(t)*sp)).add(b.clone().multiplyScalar(Math.sin(t)*sp));
+      return{n,ui:U.findIndex(u=>u.n===n),pos:gp.clone().add(d.normalize().multiplyScalar(2.5+ring*1.1+((j*5)%3)*.28))}});
+    return{gn,gp,leaves}})}
+function buildMind(){
+  if(typeof THREE==="undefined"){mbox3.innerHTML=`<p class="note" style="padding:20px">3D를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>`;return}
+  const W=mbox3.clientWidth,H=mbox3.clientHeight;
+  const mkR=()=>{const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(W,H);r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.NoToneMapping;return r};
+  // 뒤쪽(흐려지는 층)과 앞쪽(선택한 것) 두 장으로 그림
+  const renderer=mkR(),fgR=mkR();renderer.domElement.className="m3bg";fgR.domElement.className="m3fg";mbox3.prepend(fgR.domElement);mbox3.prepend(renderer.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,W/H,.1,100),world=new THREE.Group();scene.add(world);cam.position.set(0,0,11);cam.lookAt(0,0,0);
+  // 입체감: 위에서 비추는 부드러운 빛 + 뒤쪽 테두리 빛 + 거리 안개
+  // 스튜디오 조명: 위가 밝고 아래가 어두운 소프트박스 환경광으로 도자기처럼 매트한 공
+  const cv=document.createElement("canvas");cv.width=1024;cv.height=512;const cx=cv.getContext("2d");
+  const gr=cx.createLinearGradient(0,0,0,512);gr.addColorStop(0,"#f4f4f4");gr.addColorStop(.45,"#8c8c8c");gr.addColorStop(.55,"#4a4a4a");gr.addColorStop(1,"#0e0e0e");cx.fillStyle=gr;cx.fillRect(0,0,1024,512);
+  const soft=(x,y,r,a)=>{const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(1,"rgba(255,255,255,0)");cx.fillStyle=g;cx.fillRect(x-r,y-r,r*2,r*2)};
+  soft(380,120,170,1);soft(380,120,90,1);soft(780,170,120,.85);soft(130,230,90,.5);
+  const etex=new THREE.CanvasTexture(cv);etex.mapping=THREE.EquirectangularReflectionMapping;etex.encoding=THREE.sRGBEncoding;
+  // 앞층·뒷층 렌더러마다 환경광을 따로 만들어야 둘 다 입체로 보임
+  const envA=new THREE.PMREMGenerator(renderer).fromEquirectangular(etex).texture,envB=new THREE.PMREMGenerator(fgR).fromEquirectangular(etex).texture;scene.environment=envA;
+  
+  scene.fog=new THREE.Fog(0x000000,10,30);
+  const geo=new THREE.SphereGeometry(1,48,32),tgeo=new THREE.CylinderGeometry(1,1,1,10,1,true);
+  const mk=(r,label,cls)=>{const m=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({roughness:.4,metalness:0,clearcoat:1,clearcoatRoughness:.22,envMapIntensity:1.5,transparent:true}));m.userData={r,s:0,sv:0,ts:0,p:V(0,0,0),pv:V(0,0,0),tp:V(0,0,0),op:1,o:1};
+    const el=document.createElement("div");el.className="ml3 "+cls;el.textContent=label;mlab.appendChild(el);m.userData.el=el;world.add(m);return m};
+  const L=layout3(),root=mk(.45,"","root");root.userData.el.innerHTML=`<b>${U.length}개 대학</b><small id="mcsub"></small>`;root.userData.ts=1;root.userData.kind="root";
+  L.forEach((g,gi)=>{g.mesh=mk(.34,g.gn,"grp");g.mesh.userData.kind="g";g.mesh.userData.gi=gi;
+    g.leaves.forEach(l=>{l.mesh=mk(.2,l.n,"leaf");l.mesh.userData.kind="l";l.mesh.userData.ui=l.ui;l.mesh.userData.gi=gi})});
+  const lines={material:new THREE.MeshStandardMaterial({roughness:.6,metalness:0,transparent:true,opacity:.55})},flines={material:lines.material};
+  const tubes=[];const tube=i=>{if(!tubes[i]){const t=new THREE.Mesh(tgeo,lines.material);world.add(t);tubes[i]=t}return tubes[i]};
+  // 배경 꾸미기: 깊이감 있는 먼지 별 + 얇은 궤도 고리 (같이 회전해서 입체감)
+  const NP=900,pp=new Float32Array(NP*3);for(let i=0;i<NP;i++){const v=fib(NP,i).multiplyScalar(9+((i*37)%100)/100*13);pp[i*3]=v.x;pp[i*3+1]=v.y;pp[i*3+2]=v.z}
+  const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(pp,3));
+  const dc=document.createElement("canvas");dc.width=dc.height=32;const dx=dc.getContext("2d"),dg=dx.createRadialGradient(16,16,0,16,16,16);dg.addColorStop(0,"#fff");dg.addColorStop(.5,"rgba(255,255,255,.6)");dg.addColorStop(1,"rgba(255,255,255,0)");dx.fillStyle=dg;dx.fillRect(0,0,32,32);
+  const dust=new THREE.Points(pg,new THREE.PointsMaterial({size:.09,map:new THREE.CanvasTexture(dc),sizeAttenuation:true,transparent:true,opacity:.6,depthWrite:false}));world.add(dust);
+  const rings=[5.2,7.6,10.4].map((r,k)=>{const c=new THREE.EllipseCurve(0,0,r,r,0,Math.PI*2).getPoints(160).map(p=>V(p.x,0,p.y));
+    const ln=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(c),new THREE.LineDashedMaterial({dashSize:.18,gapSize:.22,transparent:true,opacity:.22-k*.05,depthWrite:false}));ln.computeLineDistances();ln.rotation.x=.18*(k-1);world.add(ln);return ln});
+  const q0=new THREE.Quaternion().setFromEuler(new THREE.Euler(.62,-.3,0));
+  M3={dust,rings,envA,envB,renderer,fgR,scene,cam,world,root,L,lines,flines,tube,tubes,blur:0,q:q0.clone(),tq:q0.clone(),av:V(0,0,0),focus:V(0,0,0),tfocus:V(0,0,0),dist:11,tdist:11,ray:new THREE.Raycaster()};M3.ray.layers.enableAll();
+  theme3();mbuilt=true;mstate();mpaint();loop3()}
+function lin(c){return c.clone().convertSRGBToLinear()}
+function theme3(){if(!M3)return;M3.scene.fog.color=cssColor("var(--bg)");M3.ink=cssColor("var(--ink)");const cd=cssColor("var(--card)"),ik=cssColor("var(--ink)");M3.col=[cssColor("var(--s1)"),cssColor("var(--s2)"),cssColor("var(--s3)"),cd.clone().lerp(ik,.38)];M3.card=cd.clone().lerp(ik,.18);
+  M3.lines.material.color=lin(M3.ink.clone().lerp(cssColor("var(--bg)"),.35));M3.dust.material.color=M3.ink;M3.rings.forEach(r=>r.material.color=M3.ink);M3.root.material.color=lin(M3.ink);M3.L.forEach(g=>g.mesh.material.color=lin(M3.ink))}
+function mstate(){const{L}=M3;M3.root.userData.op=MOPEN.g.size?.3:1;
+  L.forEach((g,gi)=>{const on=MOPEN.root,gm=g.mesh.userData;gm.ts=on?1:0;gm.tp.copy(on?g.gp:V(0,0,0));if(on&&gm.s<.05)gm.p.set(0,0,0);
+    gm.op=MOPEN.g.size&&!MOPEN.g.has(gi)?.3:1;
+    g.leaves.forEach((l,j)=>{const lm=l.mesh.userData,o=on&&MOPEN.g.has(gi);lm.ts=o?1:0;lm.tp.copy(o?l.pos:g.gp);if(o&&lm.s<.05){lm.p.copy(g.gp);lm.delay=j*3}})});
+  const c=$("mcsub");if(c)c.textContent=MOPEN.root?(S.dep||"학교 대표")+" · "+S.mode:"눌러서 펼치기"}
+// 어떤 점(p)을 화면 가운데·약간 비스듬히 보이도록 회전 목표 정하기
+function focus3(p,d,turn){M3.tfocus.copy(p);M3.tdist=d;
+  if(turn&&p.length()>.01){const want=V(.35,.22,1).normalize();M3.tq.setFromUnitVectors(p.clone().normalize(),want)}}
+function loop3(){if(!M3)return;const{renderer,scene,cam,world,root,L}=M3;
+  // 관성 회전: 손을 떼면 각속도가 서서히 줄어듦
+  if(!M3.drag&&M3.av.lengthSq()>1e-8){const ax=M3.av.clone(),ang=ax.length();M3.tq.premultiply(new THREE.Quaternion().setFromAxisAngle(ax.normalize(),ang));M3.av.multiplyScalar(.93)}
+  if(!RM){M3.dust.rotation.y+=.0006;M3.rings.forEach((r,k)=>r.rotation.y+=(k%2?-1:1)*.0004)}
+  M3.q.slerp(M3.tq,RM?1:.18);world.quaternion.copy(M3.q);
+  M3.focus.lerp(M3.tfocus,RM?1:.1);M3.dist+=(M3.tdist-M3.dist)*(RM?1:.1);
+  world.position.copy(M3.focus.clone().applyQuaternion(M3.q).multiplyScalar(-1));M3.yo=(M3.yo||0)+(((MSEL!=null)?M3.dist*.16:0)-(M3.yo||0))*.1;cam.position.set(0,-M3.yo,M3.dist);cam.lookAt(0,-M3.yo,0);
+  const all=[root,...L.map(g=>g.mesh),...L.flatMap(g=>g.leaves.map(l=>l.mesh))];
+  for(const m of all){const u=m.userData;if(u.delay>0){u.delay--;continue}
+    const K=RM?1:.16,D=RM?0:.68;u.sv=(u.sv+(u.ts-u.s)*K)*D;u.s+=u.sv;if(RM)u.s=u.ts;
+    u.pv.add(u.tp.clone().sub(u.p).multiplyScalar(RM?1:.12)).multiplyScalar(RM?0:.7);u.p.add(u.pv);if(RM)u.p.copy(u.tp);
+    u.o+=(u.op-u.o)*.15;m.scale.setScalar(Math.max(Math.max(0,u.s)*u.r,.0001));m.position.copy(u.p);m.visible=u.s>.02;m.material.opacity=u.o}
+  // 선택한 것(앞층)과 나머지(뒷층) 나누기
+  const selL=MSEL!=null?L.flatMap(g=>g.leaves).find(l=>l.ui===MSEL):null,selG=selL?L[selL.mesh.userData.gi]:null;
+  const isF=m=>{const u=m.userData;if(selL)return m===selL.mesh||m===selG.mesh;if(MOPEN.g.size)return u.kind!=="root"&&MOPEN.g.has(u.gi);return false};
+  const focusOn=!!selL||MOPEN.g.size>0;
+  for(const m of all){const f=focusOn&&isF(m);m.layers.set(f?1:0);m.userData.f=f}
+  let ti=0;const up=V(0,1,0),seg=(a,b,f,w)=>{const t=M3.tube(ti++),d=b.clone().sub(a),len=d.length();t.visible=len>.01;if(!t.visible)return;
+    t.position.copy(a).add(b).multiplyScalar(.5);t.quaternion.setFromUnitVectors(up,d.normalize());t.scale.set(w,len,w);t.layers.set(f?1:0)};
+  L.forEach(g=>{if(g.mesh.visible)seg(root.position,g.mesh.position,g.mesh.userData.f&&!selL,.022*Math.min(1,g.mesh.userData.s));
+    g.leaves.forEach(l=>{if(l.mesh.visible)seg(g.mesh.position,l.mesh.position,l.mesh.userData.f&&g.mesh.userData.f,.012*Math.min(1,l.mesh.userData.s))})});
+  for(let k=ti;k<M3.tubes.length;k++)M3.tubes[k].visible=false;
+  scene.fog.near=M3.dist;scene.fog.far=M3.dist+24;
+  const tb=RM?0:selL?3.5:MOPEN.g.size?1.5:0;if(tb!==M3.blur){M3.blur=tb;renderer.domElement.style.filter=tb?`blur(${tb}px)`:"none"}
+  cam.layers.set(0);scene.environment=M3.envA;renderer.render(scene,cam);cam.layers.set(1);scene.environment=M3.envB;M3.fgR.render(scene,cam);cam.layers.set(0);scene.environment=M3.envA;
+  // 글자: 앞쪽부터 놓고, 겹치는 글자는 숨겨서 읽기 쉽게
+  const W=mbox3.clientWidth,H=mbox3.clientHeight,v=new THREE.Vector3(),cand=[];
+  for(const m of all){const el=m.userData.el,u=m.userData;
+    if(!m.visible||(u.kind==="root"&&MOPEN.root)||(u.kind==="g"&&u.op<.5)||(M3.blur>0&&!u.f)){el.style.opacity=0;continue}
+    m.getWorldPosition(v);const z=v.z;v.project(cam);if(v.z>=1){el.style.opacity=0;continue}
+    const x=(v.x*.5+.5)*W,y=(-v.y*.5+.5)*H,below=u.kind!=="root";
+    const pr=below?u.r*Math.max(0,u.s)*H/(2*Math.tan(20*Math.PI/180)*(M3.dist-z))+6:0;
+    if(!u.w){u.w=el.offsetWidth||60;u.h=el.offsetHeight||16}
+    const pri=(MSEL===u.ui&&u.kind==="l"?100:0)+(u.kind==="root"?50:u.kind==="g"?20:0)+(u.o>.9?10:0)+z;
+    cand.push({el,u,x,y:y+pr,below,pri})}
+  cand.sort((a,b)=>b.pri-a.pri);const boxes=[];
+  for(const c of cand){const bx=c.x-c.u.w/2,by=c.below?c.y:c.y-c.u.h/2,w=c.u.w,h=c.u.h;
+    const hit=boxes.some(b=>bx<b[0]+b[2]+4&&bx+w+4>b[0]&&by<b[1]+b[3]+2&&by+h+2>b[1]);
+    c.el.style.transform=`translate(${Math.round(c.x-c.u.w/2)}px,${Math.round(c.below?c.y:c.y-c.u.h/2)}px)`;
+    if(hit){c.el.style.opacity=0;continue}boxes.push([bx,by,w,h]);
+    c.el.style.opacity=(Math.min(1,Math.max(0,c.u.s))*(c.u.o<.6?.6:1)).toFixed(2);c.el.classList.toggle("bl",M3.blur>0&&!c.u.f);c.el.style.zIndex=Math.round(500+c.pri)}
+  requestAnimationFrame(loop3)}
+function mpaint(R){if(!mbuilt||!M3)return;R=R||rows();const by=new Map(R.map(x=>[x.u.n,x]));
+  M3.L.forEach(g=>g.leaves.forEach(l=>{const u=U[l.ui],x=by.get(u.n),on=x&&x.j===S.tab&&inReg(u),m=l.mesh;
+    m.material.color=lin(x?M3.col[x.j]:M3.card);m.userData.op=!x||!inReg(u)?.35:on?1:.7;m.userData.el.classList.toggle("sel",MSEL===l.ui);
+    // 학교 이름 아래에 평균 등급(정시는 백분위) 표시
+    const html=esc(u.n)+(x?`<small>${fmt(x.d.c[1])}</small>`:"")+minTag(u);if(m.userData.el.innerHTML!==html){m.userData.el.innerHTML=html;m.userData.w=0}}));
+  M3.L.forEach(g=>{const vs=g.leaves.map(l=>by.get(U[l.ui].n)).filter(Boolean).map(x=>x.d.c[1]);
+    const html=esc(g.gn)+(vs.length?`<small>평균 ${fmt(vs.reduce((a,b)=>a+b,0)/vs.length)}</small>`:"");if(g.mesh.userData.el.innerHTML!==html){g.mesh.userData.el.innerHTML=html;g.mesh.userData.w=0}});
+  const c=$("mcsub");if(c)c.textContent=MOPEN.root?(S.dep||"학교 대표")+" · "+S.mode:"눌러서 펼치기";
+  if(MSEL!=null)minfo(MSEL,true)}
+function mtap(kind,val){if(kind==="root"){if(MOPEN.root){MOPEN.root=false;MOPEN.g.clear();minfo(null);focus3(V(0,0,0),11)}else{MOPEN.root=true;focus3(V(0,0,0),20)}mstate();return}
+  if(MOPEN.g.has(val)){MOPEN.g.delete(val);if(MSEL!=null&&M3.L[val].leaves.some(l=>l.ui===MSEL))minfo(null);focus3(V(0,0,0),20)}
+  else{MOPEN.g.add(val);focus3(M3.L[val].gp.clone().multiplyScalar(.92),12.5,true)}
+  mstate()}
+function mregion(now){if(!mbuilt||!M3)return;const idx=MREG.map((r,i)=>r===S.reg?i:-1).filter(i=>i>=0);
+  if(S.reg==="전체"){focus3(V(0,0,0),MOPEN.root?20:11);return}
+  MOPEN.root=true;if(idx.length===1){MOPEN.g.add(idx[0]);focus3(M3.L[idx[0]].gp.clone().multiplyScalar(.92),12.5,true)}else focus3(V(0,0,0),20);mstate()}
+function minfo(i,keep){const box=$("minfo");if(i==null){box.hidden=true;MSEL=null;mlab.querySelectorAll(".sel").forEach(e=>e.classList.remove("sel"));return}
+  MSEL=i;const u=U[i],x=rows().find(r=>r.u===u);
+  if(M3)M3.L.forEach(g=>g.leaves.forEach(l=>{l.mesh.userData.el.classList.toggle("sel",l.ui===i);if(l.ui===i&&!keep){l.mesh.userData.sv=.35}}));
+  const fresh=box.hidden||!keep;
+  box.innerHTML=`<div class="ih"><b>${esc(u.n)}</b>${x?`<span class="tag j${x.j}" style="margin:0">${ST[x.j]}</span>`:""}<button class="x" id="mix" type="button" aria-label="닫기">×</button></div>
+   <div class="ir"><span>${place(u)}</span><span>${REQ[u.n]?"모집요강 있음":"모집요강 없음"}</span></div>
+   <div class="ir"><span>${esc(x?x.d.nm:S.dep||"학교 대표")} · ${S.mode} 70%컷</span><b>${x?fmt(x.d.c[1]):"학과 없음"}</b></div>
+   <div class="ir"><span>내 성적</span><b>${fmt(myVal())}</b></div>
+   ${(()=>{const R=minRowsFor(u);if(isJ())return"";if(!R)return`<div class="ir"><span>2028 최저 · ${S.track}</span><span>확인 못함</span></div>`;if(!R.length)return`<div class="ir"><span>2028 최저 · ${S.track}</span><span>${S.mode} 전형 없음</span></div>`;return R.map(x=>{const m=meetMin(x[5]);return`<div class="ir"><span>최저 · ${esc(x[1].replace(/\(.*\)/,""))}</span><span style="display:flex;gap:6px;align-items:center;text-align:right">${esc(x[5]===false?"없음":m&&m.ok!==null?m.txt:minShort(x[5]))} ${x[5]===false||x[5]==null?"":minBadge(m)}</span></div>`}).join("")+`<div class="ir"><span>계열</span><span class="trk">${["인문","자연"].map(t=>`<button type="button" data-trk="${t}" class="${S.track===t?"on":""}">${t}</button>`).join("")}</span></div>`})()}
+   <button class="btn" id="mmore" type="button">입결·모집요강 자세히</button>`;
+  if(fresh){box.hidden=false;box.style.animation="none";box.offsetHeight;box.style.animation=""}
+  $("mix").onclick=()=>minfo(null);$("mmore").onclick=()=>open(i)}
+// 손가락: 한 손가락 = 돌리기, 두 손가락 = 확대, 톡 = 선택
+{let pts=new Map(),moved=0,last=null,pinch0=0,dist0=0;
+ const pick=(cx,cy)=>{const r=mbox3.getBoundingClientRect(),p=new THREE.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);M3.ray.setFromCamera(p,M3.cam);
+   const objs=[M3.root,...M3.L.map(g=>g.mesh),...M3.L.flatMap(g=>g.leaves.map(l=>l.mesh))].filter(m=>m.visible&&m.userData.s>.3);const h=M3.ray.intersectObjects(objs)[0];return h&&h.object};
+ mbox3.addEventListener("pointerdown",e=>{if(!M3||e.target.closest(".mfit"))return;mbox3.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;last=[e.clientX,e.clientY];M3.drag=true;M3.av.set(0,0,0);
+   if(pts.size===2){const [a,b]=[...pts.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);dist0=M3.tdist}});
+ mbox3.addEventListener("pointermove",e=>{if(!M3||!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+   if(pts.size===1){const dx=e.clientX-last[0],dy=e.clientY-last[1];moved+=Math.hypot(dx,dy);last=[e.clientX,e.clientY];
+     // 끄는 방향 그대로 공 전체가 굴러가듯 회전
+     const ax=V(dy,dx,0),ang=Math.hypot(dx,dy)*.0075;if(ang>0){ax.normalize();M3.tq.premultiply(new THREE.Quaternion().setFromAxisAngle(ax,ang));M3.av.copy(ax.multiplyScalar(ang))}}
+   else if(pts.size===2){const [a,b]=[...pts.values()];moved=99;M3.tdist=clamp(dist0*pinch0/Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),4,28)}});
+ const up=e=>{if(!M3)return;pts.delete(e.pointerId);if(pts.size)return;M3.drag=false;
+   if(moved<8&&e.type==="pointerup"){const m=pick(e.clientX,e.clientY);if(!m){minfo(null);return}const k=m.userData.kind;
+     if(k==="l")minfo(m.userData.ui);else if(k==="g")mtap("g",m.userData.gi);else mtap("root")}};
+ mbox3.addEventListener("pointerup",up);mbox3.addEventListener("pointercancel",up);
+ mbox3.addEventListener("wheel",e=>{if(!M3)return;e.preventDefault();M3.tdist=clamp(M3.tdist*(e.deltaY>0?1.1:.9),4,28)},{passive:false});
+ $("mmfit").onclick=()=>{if(M3){focus3(V(0,0,0),MOPEN.root?20:11);M3.tq.setFromEuler(new THREE.Euler(.62,-.3,0))}}}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(M3){theme3();mpaint()}});
+window.ipgyeol3d={get m3(){return M3},get open(){return MOPEN},get sel(){return MSEL}};
+
+// ── 과목 추천 (2028 전공 연계 권장과목)
+const SCI_C=["역학과 에너지","전자기와 양자","물질과 에너지","화학 반응의 세계","세포와 물질대사","생물의 유전","지구시스템과학","행성우주과학"];
+// 대학별 [수학, 과학 일반선택, 과학 진로선택, 진로선택 최소 과목 수, 출처, 확인 수준]
+const REC={
+"기계":{"서울대":[["기하","미적분Ⅱ"],[],[],3,"서울대 2028 전공 연계 과목 선택 안내(자연계열 공통)","공식"],
+ "연세대":[["기하","미적분Ⅱ"],["물리학"],[],3,"연세대 2028 전공연계과목 가이드라인","공식"],
+ "고려대":[["미적분Ⅱ"],[],["역학과 에너지","전자기와 양자"],0,"고려대 2028 자연계열 권장 이수 과목(언론·블로그 정리)","원문 확인 필요"],
+ "중앙대":[["미적분Ⅱ","기하"],["물리학","화학"],["역학과 에너지","전자기와 양자"],0,"중앙대 2028 이수 권장과목","공식"],
+ "성균관대":[[],[],[],0,"지정 과목 없음(언론 보도)","원문 확인 필요"]},
+"화공":{"서울대":[["기하","미적분Ⅱ"],[],[],3,"서울대 2028 전공 연계 과목 선택 안내(자연계열 공통)","공식"],
+ "연세대":[["기하","미적분Ⅱ"],["화학"],[],3,"연세대 2028 전공연계과목 가이드라인","공식"],
+ "고려대":[["미적분Ⅱ","기하"],[],["역학과 에너지","전자기와 양자","물질과 에너지","화학 반응의 세계"],2,"고려대 2028 자연계열 권장 이수 과목(언론·블로그 정리) · 4개 중 2개 이상","원문 확인 필요"],
+ "중앙대":[["미적분Ⅱ","기하"],["화학","물리학"],["물질과 에너지","화학 반응의 세계"],0,"중앙대 2028 이수 권장과목","공식"],
+ "성균관대":[[],[],[],0,"지정 과목 없음(언론 보도)","원문 확인 필요"]},
+"신소재":{"서울대":[["기하","미적분Ⅱ"],[],[],3,"서울대 2028(자연계열 공통)","공식"],
+ "연세대":[["기하","미적분Ⅱ"],["화학"],[],3,"연세대 2028 가이드라인","공식"],
+ "고려대":[["미적분Ⅱ"],[],["역학과 에너지","전자기와 양자","물질과 에너지","화학 반응의 세계"],2,"고려대 2028(언론·블로그 정리) · 4개 중 2개 이상","원문 확인 필요"],
+ "중앙대":[["미적분Ⅱ","기하"],["화학","물리학"],["물질과 에너지","화학 반응의 세계"],0,"중앙대 2028(첨단소재공학과)","공식"]},
+"전자전기":{"서울대":[["기하","미적분Ⅱ"],[],[],3,"서울대 2028(자연계열 공통)","공식"],
+ "연세대":[["기하","미적분Ⅱ"],["물리학"],[],3,"연세대 2028 가이드라인","공식"],
+ "고려대":[["미적분Ⅱ","기하"],[],["역학과 에너지","전자기와 양자","물질과 에너지","화학 반응의 세계"],2,"고려대 2028(언론·블로그 정리) · 4개 중 2개 이상","원문 확인 필요"],
+ "중앙대":[["미적분Ⅱ","기하"],["물리학","화학"],["역학과 에너지","전자기와 양자"],0,"중앙대 2028","공식"]},
+"컴퓨터":{"서울대":[["기하","미적분Ⅱ"],[],[],3,"서울대 2028(자연계열 공통)","공식"],
+ "연세대":[["기하","미적분Ⅱ"],[],[],3,"연세대 2028 가이드라인 · 과학 일반선택은 자율","공식"],
+ "중앙대":[["미적분Ⅱ","기하"],["물리학"],["역학과 에너지","전자기와 양자"],0,"중앙대 2028(소프트웨어학부)","공식"]}};
+if(!S.major||!["수학","컴퓨터","산업","물리","기계","전기·전자","건설·건축공학","건축","화학","재료·에너지","화공","생명과학","생명공학·환경","융합바이오·신소재","지구·지리","우주","의학","한의학","약학","간호"].includes(S.major))S.major="기계";
+const taken=()=>new Set(G.map(x=>x.sub));
+const KHU=[["수학", "수학과, 응용수학과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "기하"], [], ""], ["컴퓨터", "소프트웨어융합·인공지능·컴퓨터공학과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "기하"], ["인공지능 수학"], "컴퓨터"], ["산업", "산업경영공학과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ"], [], ""], ["물리", "물리학과, 응용물리학과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "기하", "물리학", "역학과 에너지", "전자기와 양자"], ["화학", "물질과 에너지"], ""], ["기계", "기계공학부", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "기하", "물리학", "화학", "역학과 에너지", "전자기와 양자"], ["물질과 에너지", "화학 반응의 세계"], "기계"], ["전기·전자", "전자·반도체·디스플레이·생체의공학과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "기하", "물리학", "화학", "역학과 에너지", "전자기와 양자"], [], "전자전기"], ["건설·건축공학", "건축공학과, 사회기반시스템공학과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "물리학"], ["기하"], ""], ["건축", "건축학과", ["대수", "미적분Ⅰ", "확률과 통계"], ["미적분Ⅱ", "기하", "물리학"], ""], ["화학", "화학과, 응용화학과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "화학", "물질과 에너지", "화학 반응의 세계"], ["기하", "물리학", "생명과학", "역학과 에너지", "전자기와 양자"], ""], ["재료·에너지", "원자력공학과, 신소재공학과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "기하", "물리학", "화학", "물질과 에너지", "역학과 에너지"], ["전자기와 양자", "화학 반응의 세계"], "신소재"], ["화공", "화학공학과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "물리학", "화학", "물질과 에너지", "화학 반응의 세계"], ["기하", "역학과 에너지", "전자기와 양자"], "화공"], ["생명과학", "생물학과, 스마트팜과학과", ["대수", "미적분Ⅰ", "확률과 통계", "화학", "생명과학", "세포와 물질대사", "생물의 유전"], ["미적분Ⅱ", "물리학"], ""], ["생명공학·환경", "식품생명·유전생명·환경공학과", ["대수", "미적분Ⅰ", "확률과 통계", "화학", "생명과학", "세포와 물질대사", "생물의 유전"], ["미적분Ⅱ", "물질과 에너지", "화학 반응의 세계"], ""], ["융합바이오·신소재", "융합바이오·신소재공학과", ["대수", "미적분Ⅰ", "확률과 통계", "화학", "생명과학", "세포와 물질대사", "생물의 유전", "물질과 에너지", "화학 반응의 세계"], ["미적분Ⅱ", "물리학"], ""], ["지구·지리", "지리학과", ["대수", "미적분Ⅰ", "확률과 통계", "물리학", "화학", "지구과학", "지구시스템과학", "행성우주과학"], ["기하", "미적분Ⅱ", "역학과 에너지", "물질과 에너지", "정보"], ""], ["우주", "우주과학과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "물리학", "화학", "지구과학", "지구시스템과학", "행성우주과학"], ["기하", "역학과 에너지", "전자기와 양자"], ""], ["의학", "의예과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "화학", "생명과학", "물질과 에너지", "화학 반응의 세계", "세포와 물질대사", "생물의 유전"], ["물리학"], ""], ["한의학", "한의예과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "화학", "생명과학", "세포와 물질대사", "생물의 유전"], ["물리학", "물질과 에너지", "화학 반응의 세계"], ""], ["약학", "약학과, 한약학과, 약과학과", ["대수", "미적분Ⅰ", "확률과 통계", "미적분Ⅱ", "화학", "생명과학", "물질과 에너지", "화학 반응의 세계", "세포와 물질대사", "생물의 유전"], ["물리학"], ""], ["간호", "간호학과", ["대수", "미적분Ⅰ", "확률과 통계", "생명과학", "세포와 물질대사", "생물의 유전"], ["미적분Ⅱ", "화학", "물질과 에너지", "화학 반응의 세계"], ""]];
+const WHEN={"대수":"2학년","미적분Ⅰ":"2학년","확률과 통계":"2학년","물리학":"2학년","화학":"2학년","생명과학":"2학년","지구과학":"2학년","미적분Ⅱ":"2학년 2학기~3학년","기하":"2학년 2학기~3학년","인공지능 수학":"3학년","정보":"1~2학년"};
+const whenOf=x=>WHEN[x]||"2학년 2학기~3학년 (진로선택)";
+function subjUI(){const T=taken(),F=KHU.find(k=>k[0]===S.major)||KHU[4];if(F[0]!==S.major)S.major=F[0];
+  $("sj-major").innerHTML=KHU.map(k=>`<button type="button" aria-pressed="${k[0]===S.major}">${k[0]}</button>`).join("");
+  const [fld,units,core,rec,rk]=F,cd=core.filter(x=>T.has(x)).length,rd=rec.filter(x=>T.has(x)).length;
+  const todo=[...core.filter(x=>!T.has(x)).map(x=>[x,"핵심"]),...rec.filter(x=>!T.has(x)).map(x=>[x,"권장"])];
+  const row=(x,kind,k)=>`<div class="sjrow" style="animation-delay:${k*30}ms"><b>${esc(x)}</b>${T.has(x)?`<span class="ok">이수</span>`:`<span class="no">미이수</span>`}<span class="who">${kind} · ${whenOf(x)}</span></div>`;
+  const R=rk&&REC[rk];
+  $("sj-body").innerHTML=`
+   <div class="sum"><div><b>${cd}/${core.length}</b><span>핵심과목 이수</span></div><div><b>${rd}/${rec.length}</b><span>권장과목 이수</span></div></div>
+   <div class="sjbar" style="height:8px"><i style="width:${core.length?cd/core.length*100:0}%"></i></div>
+   <p class="note">경희대 2028 자연계열 교과 이수 권장과목 · ${esc(fld)} 분야 (${esc(units)})</p>
+   <h2 class="h">핵심과목 <small class="note">필수적 이수 권장 · 미이수 시 감점</small></h2>
+   ${core.map((x,k)=>row(x,"핵심",k)).join("")}
+   <h2 class="h">권장과목 <small class="note">가급적 이수 권장 · 이수 시 가점</small></h2>
+   ${rec.length?rec.map((x,k)=>row(x,"권장",k)).join(""):`<p class="note">이 분야는 권장과목이 없어요.</p>`}
+   ${todo.length?`<div class="card" style="display:grid;gap:6px"><b>다음에 넣을 과목</b><p class="note" style="color:var(--ink)">${todo.slice(0,5).map(([x,k])=>`${esc(x)}(${k})`).join(", ")}${todo.length>5?" 등":""}</p><p class="note">핵심과목부터 채우고, 남는 자리에 권장과목을 넣는 순서가 좋아요. 미적분Ⅱ·기하는 2028 수능 범위가 아니라 학교 수업으로 이수해 둬야 해요.</p></div>`:`<div class="card"><b>핵심·권장과목을 모두 이수했어요</b></div>`}
+   ${R?`<details><summary>다른 대학 권장과목 비교 (${Object.keys(R).join(", ")})</summary>${Object.keys(R).map(u=>{const [m,g1,g2,n3,src,lv]=R[u],ch=a=>a.length?a.map(x=>`<span class="chipx${T.has(x)?" done":""}">${esc(x)}</span>`).join(""):"–";
+     return`<div class="uni" style="margin-top:8px"><h3>${u}<small>${lv}</small></h3><div class="ln"><span>수학</span><span>${ch(m)}</span></div><div class="ln"><span>과학 일반</span><span>${ch(g1)}</span></div><div class="ln"><span>과학 진로</span><span>${ch(g2)}${n3>=3?` <small class="note">진로선택 3과목 이상</small>`:""}</span></div></div>`}).join("")}</details>`:""}
+   <p class="note">이수 여부는 '성적' 탭에 넣은 과목으로 확인해요. 이 표는 2025년 7월에 보도된 경희대 발표안이에요. 경희대는 8월에 일부 모집단위의 권장과목 수를 줄였고, 2026년 4월에 최종안을 확정했어요. 그래서 최종본과 과목이 조금 다를 수 있으니 경희대 입학처 공지로 확인하세요.</p>`}
+$("sj-major").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.major=b.textContent;save();subjUI()};
+// ── 보기 전환
+function show(v){S.view=v;save();press($("views"),v);
+  for(const [id] of VIEWS)$("v-"+id).classList.toggle("on",id===v);
+  if(v==="map"){scoreUI();requestAnimationFrame(()=>{if(!mbuilt)buildMind();render();mregion(true);pill($("mode"));pill($("tabs"))})}
+  if(v==="grade")gradeUI();if(v==="trend")trendUI();if(v==="subj")subjUI();window.scrollTo({top:0,behavior:"smooth"})}
+seg($("views"),VIEWS,S.view);
+$("views").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)};
+
+q.value=S.dep;sugg();favChips();show(S.view);
+const ro=new ResizeObserver(()=>{if(!M3)return;const W=mbox3.clientWidth,H=mbox3.clientHeight;if(!W||!H)return;M3.renderer.setSize(W,H);M3.fgR.setSize(W,H);M3.cam.aspect=W/H;M3.cam.updateProjectionMatrix()});ro.observe(mbox3);
+addEventListener("resize",()=>document.querySelectorAll(".seg").forEach(pill));
+document.fonts&&document.fonts.ready.then(()=>document.querySelectorAll(".seg").forEach(pill));
+}
+</script>
+</body>
+</html>
