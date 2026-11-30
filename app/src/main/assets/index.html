@@ -252,6 +252,10 @@ a.btn{text-decoration:none;display:inline-grid;place-items:center}
  .wrap{padding-bottom:96px}
  #toast{bottom:84px}
 }
+.stog{display:none;position:absolute;z-index:6;top:8px;width:36px;height:36px;align-items:center;justify-content:center;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:12px;background:color-mix(in srgb,var(--card) 70%,transparent);backdrop-filter:blur(8px);color:var(--ink);cursor:pointer;padding:0}
+.stog svg{width:16px;height:16px;transition:transform .38s var(--ease)}
+.stog.l{left:10px}.stog.r{right:10px}
+#v-map.hl .stog.l svg,#v-map.hr .stog.r svg{transform:scaleX(-1)}
 /* 태블릿 가로: 3D 가운데, 옵션은 양옆 */
 .mlab{display:none}
 @media (min-width:900px) and (orientation:landscape){
@@ -281,6 +285,15 @@ a.btn{text-decoration:none;display:inline-grid;place-items:center}
  #v-map .mmbox{margin:0;border-radius:22px;position:sticky;top:14px}
  #v-map #mind{height:calc(100dvh - 104px)}
  #v-map .mfit{right:14px}
+ #v-map.on{transition:grid-template-columns .38s var(--ease),gap .38s var(--ease)}
+ #v-map .mside{transition:opacity .25s,visibility .25s}
+ #v-map.hl{grid-template-columns:0px minmax(0,1fr) minmax(290px,23vw)}
+ #v-map.hr{grid-template-columns:minmax(270px,21vw) minmax(0,1fr) 0px}
+ #v-map.hl.hr{grid-template-columns:0px minmax(0,1fr) 0px;gap:0}
+ #v-map.hl:not(.hr),#v-map.hr:not(.hl){gap:0 22px}
+ #v-map.hl .ml,#v-map.hr .mr{opacity:0;visibility:hidden;padding:0;border:0;overflow:hidden;pointer-events:none}
+ #v-map .stog{display:flex}
+ #v-map .mfit{right:58px}
  #v-map .minfo{left:auto;right:14px;width:min(380px,calc(100% - 28px));max-height:calc(100% - 70px);overflow:auto}
 }
 </style>
@@ -313,7 +326,7 @@ a.btn{text-decoration:none;display:inline-grid;place-items:center}
     <div class="chips" id="filt"><button type="button" id="minonly">최저 충족 학교만</button></div>
    </div>
 
-    <div class="mmbox"><div id="mind" role="img" aria-label="3D 대학 마인드맵"><div id="mlabels"></div></div><button class="mfit" id="mmfit" type="button">전체</button>
+    <div class="mmbox"><div id="mind" role="img" aria-label="3D 대학 마인드맵"><div id="mlabels"></div></div><button class="mfit" id="mmfit" type="button">전체</button><button type="button" class="stog l" id="togL" aria-label="왼쪽 창 숨기기" title="왼쪽 창 숨기기/보이기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" class="stog r" id="togR" aria-label="오른쪽 창 숨기기" title="오른쪽 창 숨기기/보이기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
       <div class="minfo" id="minfo" hidden></div></div>
    <div class="mside mr">
     <div class="lhead"><span class="mlab" style="display:block">학교 목록</span><select id="sort" aria-label="정렬"><option value="cut">컷 순</option><option value="near">내 성적과 가까운 순</option><option value="name">이름순</option></select></div>
@@ -1293,6 +1306,15 @@ const ro=new ResizeObserver(()=>{if(!M3)return;const W=mbox3.clientWidth,H=mbox3
 addEventListener("resize",()=>document.querySelectorAll(".seg").forEach(pill));
 document.fonts&&document.fonts.ready.then(()=>document.querySelectorAll(".seg").forEach(pill));
 }
+
+// 태블릿 가로: 옆 창 숨기기/보이기
+(()=>{const v=document.getElementById("v-map");let st={};try{st=JSON.parse(localStorage.getItem("ipgyeol_side")||"{}")}catch(e){}
+ const ap=()=>{v.classList.toggle("hl",!!st.l);v.classList.toggle("hr",!!st.r);
+  document.getElementById("togL").setAttribute("aria-label",st.l?"왼쪽 창 보이기":"왼쪽 창 숨기기");
+  document.getElementById("togR").setAttribute("aria-label",st.r?"오른쪽 창 보이기":"오른쪽 창 숨기기")};
+ const t=k=>{st[k]=!st[k];try{localStorage.setItem("ipgyeol_side",JSON.stringify(st))}catch(e){}ap();
+  const end=performance.now()+450;(function f(){window.dispatchEvent(new Event("resize"));if(performance.now()<end)requestAnimationFrame(f)})()};
+ document.getElementById("togL").onclick=()=>t("l");document.getElementById("togR").onclick=()=>t("r");ap()})();
 </script>
 </body>
 </html>
