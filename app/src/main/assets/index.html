@@ -956,7 +956,7 @@ function layout3(){
 function buildMind(){
   if(typeof THREE==="undefined"){mbox3.innerHTML=`<p class="note" style="padding:20px">3D를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>`;return}
   const W=mbox3.clientWidth,H=mbox3.clientHeight;
-  const mkR=()=>{const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(W,H);r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.NoToneMapping;return r};
+  const mkR=()=>{const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(W,H);r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.NoToneMapping;return r};
   // 뒤쪽(흐려지는 층)과 앞쪽(선택한 것) 두 장으로 그림
   const renderer=mkR(),fgR=mkR();renderer.domElement.className="m3bg";fgR.domElement.className="m3fg";mbox3.prepend(fgR.domElement);mbox3.prepend(renderer.domElement);
   const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,W/H,.1,100),world=new THREE.Group();scene.add(world);cam.position.set(0,0,11);cam.lookAt(0,0,0);
@@ -971,7 +971,7 @@ function buildMind(){
   const envA=new THREE.PMREMGenerator(renderer).fromEquirectangular(etex).texture,envB=new THREE.PMREMGenerator(fgR).fromEquirectangular(etex).texture;scene.environment=envA;
   
   scene.fog=new THREE.Fog(0x000000,10,30);
-  const geo=new THREE.SphereGeometry(1,48,32),tgeo=new THREE.CylinderGeometry(1,1,1,10,1,true);
+  const geo=new THREE.SphereGeometry(1,36,24),tgeo=new THREE.CylinderGeometry(1,1,1,8,1,true);
   const mk=(r,label,cls)=>{const m=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({roughness:.4,metalness:0,clearcoat:1,clearcoatRoughness:.22,envMapIntensity:1.5,transparent:true}));m.userData={r,s:0,sv:0,ts:0,p:V(0,0,0),pv:V(0,0,0),tp:V(0,0,0),op:1,o:1};
     const el=document.createElement("div");el.className="ml3 "+cls;el.textContent=label;mlab.appendChild(el);m.userData.el=el;world.add(m);return m};
   const L=layout3(),root=mk(.45,"","root");root.userData.el.innerHTML=`<b>${U.length}개 대학</b><small id="mcsub"></small>`;root.userData.ts=1;root.userData.kind="root";
@@ -988,60 +988,82 @@ function buildMind(){
     const ln=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(c),new THREE.LineDashedMaterial({dashSize:.18,gapSize:.22,transparent:true,opacity:.22-k*.05,depthWrite:false}));ln.computeLineDistances();ln.rotation.x=.18*(k-1);world.add(ln);return ln});
   const q0=new THREE.Quaternion().setFromEuler(new THREE.Euler(.62,-.3,0));
   M3={dust,rings,envA,envB,renderer,fgR,scene,cam,world,root,L,lines,flines,tube,tubes,blur:0,q:q0.clone(),tq:q0.clone(),av:V(0,0,0),focus:V(0,0,0),tfocus:V(0,0,0),dist:11,tdist:11,ray:new THREE.Raycaster()};M3.ray.layers.enableAll();
-  theme3();mbuilt=true;mstate();mpaint();loop3()}
+  M3.all=[root,...L.map(g=>g.mesh),...L.flatMap(g=>g.leaves.map(l=>l.mesh))];M3.wake=60;
+  theme3();mbuilt=true;mstate();mpaint();requestAnimationFrame(loop3)}
 function lin(c){return c.clone().convertSRGBToLinear()}
-function theme3(){if(!M3)return;M3.scene.fog.color=cssColor("var(--bg)");M3.ink=cssColor("var(--ink)");const cd=cssColor("var(--card)"),ik=cssColor("var(--ink)");M3.col=[cssColor("var(--s1)"),cssColor("var(--s2)"),cssColor("var(--s3)"),cd.clone().lerp(ik,.38)];M3.card=cd.clone().lerp(ik,.18);
+function theme3(){if(!M3)return;m3wake(5);M3.scene.fog.color=cssColor("var(--bg)");M3.ink=cssColor("var(--ink)");const cd=cssColor("var(--card)"),ik=cssColor("var(--ink)");M3.col=[cssColor("var(--s1)"),cssColor("var(--s2)"),cssColor("var(--s3)"),cd.clone().lerp(ik,.38)];M3.card=cd.clone().lerp(ik,.18);
   M3.lines.material.color=lin(M3.ink.clone().lerp(cssColor("var(--bg)"),.35));M3.dust.material.color=M3.ink;M3.rings.forEach(r=>r.material.color=M3.ink);M3.root.material.color=lin(M3.ink);M3.L.forEach(g=>g.mesh.material.color=lin(M3.ink))}
 function mstate(){const{L}=M3;M3.root.userData.op=MOPEN.g.size?.3:1;
-  L.forEach((g,gi)=>{const on=MOPEN.root,gm=g.mesh.userData;gm.ts=on?1:0;gm.tp.copy(on?g.gp:V(0,0,0));if(on&&gm.s<.05)gm.p.set(0,0,0);
+  L.forEach((g,gi)=>{const on=MOPEN.root,gm=g.mesh.userData;gm.ts=on?1:0;gm.tp.copy(on?g.gp:V(0,0,0));if(on&&gm.s<.05){gm.p.set(0,0,0);gm.delay=gi*5}
     gm.op=MOPEN.g.size&&!MOPEN.g.has(gi)?.3:1;
-    g.leaves.forEach((l,j)=>{const lm=l.mesh.userData,o=on&&MOPEN.g.has(gi);lm.ts=o?1:0;lm.tp.copy(o?l.pos:g.gp);if(o&&lm.s<.05){lm.p.copy(g.gp);lm.delay=j*3}})});
-  const c=$("mcsub");if(c)c.textContent=MOPEN.root?(S.dep||"학교 대표")+" · "+S.mode:"눌러서 펼치기"}
+    g.leaves.forEach((l,j)=>{const lm=l.mesh.userData,o=on&&MOPEN.g.has(gi);lm.ts=o?1:0;lm.tp.copy(o?l.pos:g.gp);if(o&&lm.s<.05){lm.p.copy(g.gp);lm.delay=6+j*4}})});
+  m3wake(20);if(M3)M3.labDirty=true;
+  const c=$("mcsub");if(c)c.textContent=MOPEN.root?(S.dep||(S.field||"공학")+" 대표")+" · "+S.mode:"눌러서 펼치기"}
 // 어떤 점(p)을 화면 가운데·약간 비스듬히 보이도록 회전 목표 정하기
-function focus3(p,d,turn){M3.tfocus.copy(p);M3.tdist=d;
+function focus3(p,d,turn){M3.tfocus.copy(p);M3.tdist=d;m3wake(20);
   if(turn&&p.length()>.01){const want=V(.35,.22,1).normalize();M3.tq.setFromUnitVectors(p.clone().normalize(),want)}}
-function loop3(){if(!M3)return;const{renderer,scene,cam,world,root,L}=M3;
-  // 관성 회전: 손을 떼면 각속도가 서서히 줄어듦
-  if(!M3.drag&&M3.av.lengthSq()>1e-8){const ax=M3.av.clone(),ang=ax.length();M3.tq.premultiply(new THREE.Quaternion().setFromAxisAngle(ax.normalize(),ang));M3.av.multiplyScalar(.93)}
-  if(!RM){M3.dust.rotation.y+=.0006;M3.rings.forEach((r,k)=>r.rotation.y+=(k%2?-1:1)*.0004)}
-  M3.q.slerp(M3.tq,RM?1:.18);world.quaternion.copy(M3.q);
-  M3.focus.lerp(M3.tfocus,RM?1:.1);M3.dist+=(M3.tdist-M3.dist)*(RM?1:.1);
-  world.position.copy(M3.focus.clone().applyQuaternion(M3.q).multiplyScalar(-1));M3.yo=(M3.yo||0)+(((MSEL!=null)?M3.dist*.16:0)-(M3.yo||0))*.1;cam.position.set(0,-M3.yo,M3.dist);cam.lookAt(0,-M3.yo,0);
-  const all=[root,...L.map(g=>g.mesh),...L.flatMap(g=>g.leaves.map(l=>l.mesh))];
-  for(const m of all){const u=m.userData;if(u.delay>0){u.delay--;continue}
-    const K=RM?1:.16,D=RM?0:.68;u.sv=(u.sv+(u.ts-u.s)*K)*D;u.s+=u.sv;if(RM)u.s=u.ts;
-    u.pv.add(u.tp.clone().sub(u.p).multiplyScalar(RM?1:.12)).multiplyScalar(RM?0:.7);u.p.add(u.pv);if(RM)u.p.copy(u.tp);
-    u.o+=(u.op-u.o)*.15;m.scale.setScalar(Math.max(Math.max(0,u.s)*u.r,.0001));m.position.copy(u.p);m.visible=u.s>.02;m.material.opacity=u.o}
-  // 선택한 것(앞층)과 나머지(뒷층) 나누기
+// 렌더 루프: 물리는 60Hz 고정(120Hz 화면에서도 같은 속도), 움직임이 멈추면 다시 그리지 않음
+let m3last=0,m3acc=0,m3amb=0;
+function m3wake(n=30){if(M3)M3.wake=Math.max(M3.wake||0,n)}
+function m3step(){const{root,L}=M3;let mv=0;
+  if(!M3.drag&&M3.av.lengthSq()>1e-8){const ax=M3.av.clone(),ang=ax.length();M3.tq.premultiply(new THREE.Quaternion().setFromAxisAngle(ax.normalize(),ang));M3.av.multiplyScalar(.93);mv+=ang*50}
+  const qd=1-Math.abs(M3.q.dot(M3.tq));if(qd>1e-7){M3.q.slerp(M3.tq,RM?1:.12);mv+=qd*1e4}else M3.q.copy(M3.tq);
+  const fd=M3.focus.distanceTo(M3.tfocus);if(fd>1e-4){M3.focus.lerp(M3.tfocus,RM?1:.06);mv+=fd}
+  const dd=M3.tdist-M3.dist;if(Math.abs(dd)>1e-3){M3.dist+=dd*(RM?1:.06);mv+=Math.abs(dd)}
+  const ty=(MSEL!=null)?M3.dist*.16:0,yd=ty-(M3.yo||0);if(Math.abs(yd)>1e-3){M3.yo=(M3.yo||0)+yd*.07;mv+=Math.abs(yd)}
+  for(const m of M3.all){const u=m.userData;if(u.delay>0){u.delay--;mv+=1;continue}
+    // 펼침: 부드럽게 천천히, 끝에서 살짝만 튕김
+    const K=RM?1:.045,D=RM?0:.84;u.sv=(u.sv+(u.ts-u.s)*K)*D;u.s+=u.sv;if(RM)u.s=u.ts;
+    u.pv.add(u.tp.clone().sub(u.p).multiplyScalar(RM?1:.04)).multiplyScalar(RM?0:.84);u.p.add(u.pv);if(RM)u.p.copy(u.tp);
+    u.o+=(u.op-u.o)*.08;mv+=Math.abs(u.sv)+Math.abs(u.ts-u.s)+u.pv.lengthSq()*10+Math.abs(u.op-u.o)}
+  return mv}
+function loop3(t){if(!M3)return;requestAnimationFrame(loop3);
+  // 지도 탭이 안 보이거나 앱이 뒤로 가면 쉬기
+  if(document.hidden||S.view!=="map"||M3.off){m3last=t;return}
+  const dt=Math.min(100,(t||0)-(m3last||t||0));m3last=t;m3acc+=dt;let mv=0,n=0;
+  while(m3acc>=16.67&&n<6){mv+=m3step();m3acc-=16.67;n++}if(n===6)m3acc=0;
+  const moving=mv>2e-4||M3.drag;if(M3.wake>0)M3.wake--;
+  // 배경 별·고리는 아주 느리게 돌아서 15fps로만 갱신
+  let amb=false;if(!RM&&++m3amb>=4){m3amb=0;M3.dust.rotation.y+=.0024;M3.rings.forEach((r,k)=>r.rotation.y+=(k%2?-1:1)*.0016);amb=true}
+  if(!moving&&!(M3.wake>0)&&!amb)return;
+  draw3(moving||M3.wake>0)}
+function draw3(full){const{renderer,scene,cam,world,root,L}=M3,all=M3.all;
+  world.quaternion.copy(M3.q);world.position.copy(M3.focus).applyQuaternion(M3.q).multiplyScalar(-1);cam.position.set(0,-(M3.yo||0),M3.dist);cam.lookAt(0,-(M3.yo||0),0);
+  for(const m of all){const u=m.userData;m.scale.setScalar(Math.max(Math.max(0,u.s)*u.r,.0001));m.position.copy(u.p);m.visible=u.s>.02;m.material.opacity=u.o}
   const selL=MSEL!=null?L.flatMap(g=>g.leaves).find(l=>l.ui===MSEL):null,selG=selL?L[selL.mesh.userData.gi]:null;
   const isF=m=>{const u=m.userData;if(selL)return m===selL.mesh||m===selG.mesh;if(MOPEN.g.size)return u.kind!=="root"&&MOPEN.g.has(u.gi);return false};
   const focusOn=!!selL||MOPEN.g.size>0;
   for(const m of all){const f=focusOn&&isF(m);m.layers.set(f?1:0);m.userData.f=f}
-  let ti=0;const up=V(0,1,0),seg=(a,b,f,w)=>{const t=M3.tube(ti++),d=b.clone().sub(a),len=d.length();t.visible=len>.01;if(!t.visible)return;
-    t.position.copy(a).add(b).multiplyScalar(.5);t.quaternion.setFromUnitVectors(up,d.normalize());t.scale.set(w,len,w);t.layers.set(f?1:0)};
+  let ti=0;const up=M3.up||(M3.up=V(0,1,0)),tmp=M3.tmp||(M3.tmp=V(0,0,0)),seg=(a,b,f,w)=>{const t=M3.tube(ti++);tmp.copy(b).sub(a);const len=tmp.length();t.visible=len>.01;if(!t.visible)return;
+    t.position.copy(a).add(b).multiplyScalar(.5);t.quaternion.setFromUnitVectors(up,tmp.normalize());t.scale.set(w,len,w);t.layers.set(f?1:0)};
   L.forEach(g=>{if(g.mesh.visible)seg(root.position,g.mesh.position,g.mesh.userData.f&&!selL,.022*Math.min(1,g.mesh.userData.s));
     g.leaves.forEach(l=>{if(l.mesh.visible)seg(g.mesh.position,l.mesh.position,l.mesh.userData.f&&g.mesh.userData.f,.012*Math.min(1,l.mesh.userData.s))})});
   for(let k=ti;k<M3.tubes.length;k++)M3.tubes[k].visible=false;
   scene.fog.near=M3.dist;scene.fog.far=M3.dist+24;
   const tb=RM?0:selL?3.5:MOPEN.g.size?1.5:0;if(tb!==M3.blur){M3.blur=tb;renderer.domElement.style.filter=tb?`blur(${tb}px)`:"none"}
-  cam.layers.set(0);scene.environment=M3.envA;renderer.render(scene,cam);cam.layers.set(1);scene.environment=M3.envB;M3.fgR.render(scene,cam);cam.layers.set(0);scene.environment=M3.envA;
-  // 글자: 앞쪽부터 놓고, 겹치는 글자는 숨겨서 읽기 쉽게
-  const W=mbox3.clientWidth,H=mbox3.clientHeight,v=new THREE.Vector3(),cand=[];
+  cam.layers.set(0);scene.environment=M3.envA;renderer.render(scene,cam);
+  // 앞층은 선택한 것이 있을 때만 그림
+  if(focusOn||M3.fgDirty){cam.layers.set(1);scene.environment=M3.envB;M3.fgR.render(scene,cam);cam.layers.set(0);scene.environment=M3.envA;M3.fgDirty=focusOn}
+  if(!full&&!M3.labDirty)return;M3.labDirty=false;
+  // 글자: 앞쪽부터 놓고, 겹치는 글자는 숨겨서 읽기 쉽게 (바뀐 값만 DOM에 씀)
+  const W=mbox3.clientWidth,H=mbox3.clientHeight,v=M3.v||(M3.v=V(0,0,0)),cand=[];
+  const setO=(u,o)=>{if(u._o!==o){u._o=o;u.el.style.opacity=o}};
   for(const m of all){const el=m.userData.el,u=m.userData;
-    if(!m.visible||(u.kind==="root"&&MOPEN.root)||(u.kind==="g"&&u.op<.5)||(M3.blur>0&&!u.f)){el.style.opacity=0;continue}
-    m.getWorldPosition(v);const z=v.z;v.project(cam);if(v.z>=1){el.style.opacity=0;continue}
+    if(!m.visible||(u.kind==="root"&&MOPEN.root)||(u.kind==="g"&&u.op<.5)||(M3.blur>0&&!u.f)){setO(u,"0");continue}
+    m.getWorldPosition(v);const z=v.z;v.project(cam);if(v.z>=1){setO(u,"0");continue}
     const x=(v.x*.5+.5)*W,y=(-v.y*.5+.5)*H,below=u.kind!=="root";
     const pr=below?u.r*Math.max(0,u.s)*H/(2*Math.tan(20*Math.PI/180)*(M3.dist-z))+6:0;
     if(!u.w){u.w=el.offsetWidth||60;u.h=el.offsetHeight||16}
     const pri=(MSEL===u.ui&&u.kind==="l"?100:0)+(u.kind==="root"?50:u.kind==="g"?20:0)+(u.o>.9?10:0)+z;
     cand.push({el,u,x,y:y+pr,below,pri})}
   cand.sort((a,b)=>b.pri-a.pri);const boxes=[];
-  for(const c of cand){const bx=c.x-c.u.w/2,by=c.below?c.y:c.y-c.u.h/2,w=c.u.w,h=c.u.h;
+  for(const c of cand){const u=c.u,bx=c.x-u.w/2,by=c.below?c.y:c.y-u.h/2,w=u.w,h=u.h;
     const hit=boxes.some(b=>bx<b[0]+b[2]+4&&bx+w+4>b[0]&&by<b[1]+b[3]+2&&by+h+2>b[1]);
-    c.el.style.transform=`translate(${Math.round(c.x-c.u.w/2)}px,${Math.round(c.below?c.y:c.y-c.u.h/2)}px)`;
-    if(hit){c.el.style.opacity=0;continue}boxes.push([bx,by,w,h]);
-    c.el.style.opacity=(Math.min(1,Math.max(0,c.u.s))*(c.u.o<.6?.6:1)).toFixed(2);c.el.classList.toggle("bl",M3.blur>0&&!c.u.f);c.el.style.zIndex=Math.round(500+c.pri)}
-  requestAnimationFrame(loop3)}
+    const tr=`translate(${Math.round(bx)}px,${Math.round(by)}px)`;if(u._t!==tr){u._t=tr;c.el.style.transform=tr}
+    if(hit){setO(u,"0");continue}boxes.push([bx,by,w,h]);
+    setO(u,(Math.min(1,Math.max(0,u.s))*(u.o<.6?.6:1)).toFixed(2));
+    const bl=M3.blur>0&&!u.f;if(u._bl!==bl){u._bl=bl;c.el.classList.toggle("bl",bl)}
+    const zi=Math.round(500+c.pri);if(u._z!==zi){u._z=zi;c.el.style.zIndex=zi}}}
 function mpaint(R){if(!mbuilt||!M3)return;R=R||rows();const by=new Map(R.map(x=>[x.u.n,x]));
   M3.L.forEach(g=>g.leaves.forEach(l=>{const u=U[l.ui],x=by.get(u.n),on=x&&x.j===S.tab&&inReg(u),m=l.mesh;
     m.material.color=lin(x?M3.col[x.j]:M3.card);m.userData.op=!x||!inReg(u)?.35:on?1:.7;m.userData.el.classList.toggle("sel",MSEL===l.ui);
@@ -1049,8 +1071,8 @@ function mpaint(R){if(!mbuilt||!M3)return;R=R||rows();const by=new Map(R.map(x=>
     const html=esc(u.n)+(x?`<small>${fmt(x.d.c[1])}</small>`:"")+minTag(u);if(m.userData.el.innerHTML!==html){m.userData.el.innerHTML=html;m.userData.w=0}}));
   M3.L.forEach(g=>{const vs=g.leaves.map(l=>by.get(U[l.ui].n)).filter(Boolean).map(x=>x.d.c[1]);
     const html=esc(g.gn)+(vs.length?`<small>평균 ${fmt(vs.reduce((a,b)=>a+b,0)/vs.length)}</small>`:"");if(g.mesh.userData.el.innerHTML!==html){g.mesh.userData.el.innerHTML=html;g.mesh.userData.w=0}});
-  const c=$("mcsub");if(c)c.textContent=MOPEN.root?(S.dep||"학교 대표")+" · "+S.mode:"눌러서 펼치기";
-  if(MSEL!=null)minfo(MSEL,true)}
+  const c=$("mcsub");if(c)c.textContent=MOPEN.root?(S.dep||(S.field||"공학")+" 대표")+" · "+S.mode:"눌러서 펼치기";
+  m3wake(10);M3.labDirty=true;if(MSEL!=null)minfo(MSEL,true)}
 function mtap(kind,val){if(kind==="root"){if(MOPEN.root){MOPEN.root=false;MOPEN.g.clear();minfo(null);focus3(V(0,0,0),11)}else{MOPEN.root=true;focus3(V(0,0,0),20)}mstate();return}
   if(MOPEN.g.has(val)){MOPEN.g.delete(val);if(MSEL!=null&&M3.L[val].leaves.some(l=>l.ui===MSEL))minfo(null);focus3(V(0,0,0),20)}
   else{MOPEN.g.add(val);focus3(M3.L[val].gp.clone().multiplyScalar(.92),12.5,true)}
@@ -1058,7 +1080,7 @@ function mtap(kind,val){if(kind==="root"){if(MOPEN.root){MOPEN.root=false;MOPEN.
 function mregion(now){if(!mbuilt||!M3)return;const idx=MREG.map((r,i)=>r===S.reg?i:-1).filter(i=>i>=0);
   if(S.reg==="전체"){focus3(V(0,0,0),MOPEN.root?20:11);return}
   MOPEN.root=true;if(idx.length===1){MOPEN.g.add(idx[0]);focus3(M3.L[idx[0]].gp.clone().multiplyScalar(.92),12.5,true)}else focus3(V(0,0,0),20);mstate()}
-function minfo(i,keep){const box=$("minfo");if(i==null){box.hidden=true;MSEL=null;mlab.querySelectorAll(".sel").forEach(e=>e.classList.remove("sel"));return}
+function minfo(i,keep){const box=$("minfo");m3wake(30);if(M3)M3.labDirty=true;if(i==null){box.hidden=true;MSEL=null;mlab.querySelectorAll(".sel").forEach(e=>e.classList.remove("sel"));return}
   MSEL=i;const u=U[i],x=rows().find(r=>r.u===u);
   if(M3)M3.L.forEach(g=>g.leaves.forEach(l=>{l.mesh.userData.el.classList.toggle("sel",l.ui===i);if(l.ui===i&&!keep){l.mesh.userData.sv=.35}}));
   const fresh=box.hidden||!keep;
@@ -1089,7 +1111,7 @@ function minfo(i,keep){const box=$("minfo");if(i==null){box.hidden=true;MSEL=nul
  mbox3.addEventListener("wheel",e=>{if(!M3)return;e.preventDefault();M3.tdist=clamp(M3.tdist*(e.deltaY>0?1.1:.9),4,28)},{passive:false});
  $("mmfit").onclick=()=>{if(M3){focus3(V(0,0,0),MOPEN.root?20:11);M3.tq.setFromEuler(new THREE.Euler(.62,-.3,0))}}}
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(M3){theme3();mpaint()}});
-window.ipgyeol3d={get m3(){return M3},get open(){return MOPEN},get sel(){return MSEL}};
+window.ipgyeol3d={get draws(){return M3&&M3.renderer.info.render.frame},get m3(){return M3},get open(){return MOPEN},get sel(){return MSEL}};
 
 // ── 지원 탭: D-day, 수시 6장 카드, 비교, 백업
 const valFor=m=>m==="정시"?S.p:(S.useAvg&&graded()?avgAll():S.g);
@@ -1237,13 +1259,14 @@ $("sj-major").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.majo
 // ── 보기 전환
 function show(v){S.view=v;save();press($("views"),v);
   for(const [id] of VIEWS)$("v-"+id).classList.toggle("on",id===v);
-  if(v==="map"){scoreUI();requestAnimationFrame(()=>{if(!mbuilt)buildMind();render();mregion(true);pill($("mode"));pill($("tabs"))})}
+  if(v==="map"){scoreUI();m3wake(10);requestAnimationFrame(()=>{if(!mbuilt)buildMind();render();mregion(true);pill($("mode"));pill($("tabs"))})}
   if(v==="grade")gradeUI();if(v==="trend")trendUI();if(v==="plan")planUI();if(v==="subj")subjUI();window.scrollTo({top:0,behavior:"smooth"})}
 seg($("views"),VIEWS,S.view);
 $("views").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)};
 
 q.value=S.dep;sugg();favChips();fieldBtn();show(S.view);onb(false);
-const ro=new ResizeObserver(()=>{if(!M3)return;const W=mbox3.clientWidth,H=mbox3.clientHeight;if(!W||!H)return;M3.renderer.setSize(W,H);M3.fgR.setSize(W,H);M3.cam.aspect=W/H;M3.cam.updateProjectionMatrix()});ro.observe(mbox3);
+new IntersectionObserver(es=>{if(M3){M3.off=!es[0].isIntersecting;if(!M3.off)m3wake(5)}}).observe(mbox3);
+const ro=new ResizeObserver(()=>{if(!M3)return;const W=mbox3.clientWidth,H=mbox3.clientHeight;if(!W||!H)return;M3.renderer.setSize(W,H);M3.fgR.setSize(W,H);M3.fgDirty=true;M3.labDirty=true;m3wake(5);M3.cam.aspect=W/H;M3.cam.updateProjectionMatrix()});ro.observe(mbox3);
 addEventListener("resize",()=>document.querySelectorAll(".seg").forEach(pill));
 document.fonts&&document.fonts.ready.then(()=>document.querySelectorAll(".seg").forEach(pill));
 }
